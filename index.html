@@ -4,14 +4,6 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>DERUKALTIM-News — Jendela Informasi Kalimantan Timur & Nusantara</title>
-<meta name="description" content="Berita terbaru dari Kalimantan Timur dan Nusantara.">
-<meta property="og:type" content="website">
-<meta property="og:site_name" content="DERUKALTIM-News">
-<meta property="og:title" content="DERUKALTIM-News — Jendela Informasi Kalimantan Timur &amp; Nusantara">
-<meta property="og:description" content="Berita terbaru dari Kalimantan Timur dan Nusantara.">
-<meta property="og:image" content="https://derukaltimnews.netlify.app/logo.png">
-<meta property="og:url" content="https://derukaltimnews.netlify.app/">
-<meta name="twitter:card" content="summary_large_image">
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 120 120%22%3E%3Cdefs%3E%3ClinearGradient id=%22g%22 x1=%220%22 y1=%220%22 x2=%221%22 y2=%221%22%3E%3Cstop offset=%220%22 stop-color=%22%23B91C1C%22/%3E%3Cstop offset=%221%22 stop-color=%22%237F1D1D%22/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width=%22120%22 height=%22120%22 rx=%2234%22 fill=%22url(%23g)%22/%3E%3Cpath d=%22M42 32H60A28 28 0 0 1 60 88H42Z%22 fill=%22none%22 stroke=%22%23fff%22 stroke-width=%2213%22 stroke-linejoin=%22round%22/%3E%3Ccircle cx=%2263%22 cy=%2260%22 r=%226.5%22 fill=%22%230F172A%22/%3E%3C/svg%3E">
 <script src="https://cdn.tailwindcss.com"></script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -235,6 +227,7 @@ body:not(.is-dev) .dev-only { display:none !important; }
           <figcaption id="reader-img-caption" class="mt-2.5 text-xs text-slate-500 italic flex items-start gap-1.5"><i data-lucide="camera" class="w-3.5 h-3.5 text-slate-400 shrink-0 mt-0.5"></i><span>Keterangan foto liputan.</span></figcaption>
         </figure>
         <div id="reader-body-text" class="prose-editorial drop-cap text-[17px]"></div>
+        <div id="reader-redaksi-box" class="mt-6 text-xs text-slate-500 bg-slate-50 border border-slate-200 rounded-xl p-3.5 leading-relaxed"></div>
         <div class="mt-8 pt-6 border-t border-slate-200 flex flex-wrap items-center gap-2">
           <span class="text-xs font-extrabold uppercase tracking-wider text-slate-400 mr-1">Topik:</span><div id="reader-topic-tags" class="flex flex-wrap gap-2"></div>
         </div>
@@ -299,6 +292,10 @@ body:not(.is-dev) .dev-only { display:none !important; }
           <div><label class="block text-xs font-extrabold uppercase tracking-wider text-slate-700 mb-1.5">Redaktur / Editor</label><input type="text" id="cms-editor" value="Redaksi DERUKALTIM-News" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 focus:border-editorial-crimson text-sm font-medium text-slate-800 outline-none"></div>
           <div><label class="block text-xs font-extrabold uppercase tracking-wider text-slate-700 mb-1.5">Lokasi Liputan</label><input type="text" id="cms-location" value="Balikpapan" oninput="onEditorInput()" placeholder="Misal: Waru, PPU" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 focus:border-editorial-crimson text-sm font-medium text-slate-800 outline-none"></div>
         </div>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <div><label class="block text-xs font-extrabold uppercase tracking-wider text-slate-700 mb-1.5">Nama Redaksi</label><input type="text" id="cms-redaksi-name" value="DERUKALTIM-News" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 focus:border-editorial-crimson text-sm font-medium text-slate-800 outline-none"></div>
+          <div><label class="block text-xs font-extrabold uppercase tracking-wider text-slate-700 mb-1.5">Alamat Redaksi</label><input type="text" id="cms-redaksi-address" value="Jl. Marsma R. Iswahyudi, Sepinggan, Balikpapan Selatan, Kota Balikpapan, Kalimantan Timur" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 focus:border-editorial-crimson text-sm font-medium text-slate-800 outline-none"></div>
+        </div>
         <div class="bg-slate-50 rounded-2xl p-4 sm:p-5 border border-slate-200 space-y-3.5">
           <div class="flex flex-wrap items-center justify-between gap-2">
             <label class="text-xs font-extrabold uppercase tracking-wider text-slate-700 inline-flex items-center gap-1.5"><i data-lucide="image" class="w-4 h-4 text-editorial-crimson"></i><span>Foto Utama Liputan (Rasio 16:9)</span></label>
@@ -312,7 +309,7 @@ body:not(.is-dev) .dev-only { display:none !important; }
           </div>
           <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <label class="flex flex-col items-center justify-center border-2 border-dashed border-slate-300 hover:border-editorial-crimson bg-white rounded-xl p-3.5 cursor-pointer transition-colors text-center">
-              <i data-lucide="upload-cloud" class="w-6 h-6 text-editorial-crimson mb-1"></i><span class="text-xs font-bold text-slate-800">Upload Foto dari Perangkat</span><span class="text-[10px] text-slate-400">JPG, PNG, WEBP (Maks. 2,5 MB)</span>
+              <i data-lucide="upload-cloud" class="w-6 h-6 text-editorial-crimson mb-1"></i><span class="text-xs font-bold text-slate-800">Upload Foto dari Perangkat</span><span id="photo-limit-label" class="text-[10px] text-slate-400">JPG, PNG, WEBP (Maks. 2 MB)</span>
               <input type="file" id="cms-file-input" accept="image/*" onchange="handleLocalPhotoUpload(event)" class="hidden">
             </label>
             <div class="flex flex-col justify-center"><label class="text-[11px] font-bold text-slate-500 mb-1">Atau Masukkan Tautan URL Foto:</label>
@@ -486,6 +483,12 @@ const FIREBASE_CONFIG = {
   appId: "1:806633673667:web:9f86720048c5a9bbaca376"
 };
 const DEV_EMAIL = "uyundaro67@gmail.com";
+// Batas ukuran file foto saat upload (MB). Ubah angka ini jika ingin batas lain.
+const MAX_PHOTO_MB = 2;
+// Batas ukuran foto setelah dikompres (karakter), agar aman di bawah batas 1 MB per dokumen Firestore.
+const MAX_DATAURL_CHARS = 700000;
+const DEFAULT_REDAKSI_NAME = "DERUKALTIM-News";
+const DEFAULT_REDAKSI_ADDRESS = "Jl. Marsma R. Iswahyudi, Sepinggan, Balikpapan Selatan, Kota Balikpapan, Kalimantan Timur";
 let fbAuth = null, fbDb = null, remoteIds = new Set();
 const FB_READY = FIREBASE_CONFIG.apiKey !== "ISI_API_KEY";
 
@@ -622,16 +625,8 @@ const DB_KEY = "derukaltimnews_db_v1";
 let articles = [], activeCategory = "Utama", searchKeyword = "", visibleFeedCount = 5;
 let currentOpenedArticleId = null, readerFontSizePx = 17, readerDropCapEnabled = true, isDeveloper = false;
 
-// Buka berita otomatis kalau link berisi ?berita=ID (dari link bagikan)
-let pendingDeepLinkId = new URLSearchParams(location.search).get("berita");
-function tryOpenDeepLink() {
-  if (!pendingDeepLinkId) return;
-  if (!articles.some(a => a.id === pendingDeepLinkId)) return;
-  const id = pendingDeepLinkId; pendingDeepLinkId = null;
-  openArticleOverlay(id);
-}
 document.addEventListener("DOMContentLoaded", () => {
-  initDatabase(); startRealtimeClock(); renderCategoryTabs(); renderPortalView(); renderCmsManageTable(); onEditorInput(); updateDevUI(); lucide.createIcons(); tryOpenDeepLink();
+  initDatabase(); setPhotoLimitLabel(); startRealtimeClock(); renderCategoryTabs(); renderPortalView(); renderCmsManageTable(); onEditorInput(); updateDevUI(); lucide.createIcons();
 });
 
 // ---------- DEVELOPER ACCESS ----------
@@ -669,17 +664,28 @@ function initDatabase() {
     if (!snap.empty) {
       articles = snap.docs.map(d => d.data()).sort((a, b) => (a._order || 0) - (b._order || 0));
     }
-    renderPortalView(); renderCmsManageTable(); tryOpenDeepLink();
+    renderPortalView(); renderCmsManageTable();
   }, err => console.error("Firestore:", err));
 }
 async function persistDatabase() {
   if (!isDeveloper || !fbDb) return;
   try {
+    const tooBig = articles.find(a => JSON.stringify(a).length > 900000);
+    if (tooBig) { showToast(`Berita "${(tooBig.title || "").slice(0, 40)}" terlalu besar (fotonya). Pakai foto lebih kecil.`, "error"); return; }
     const batch = fbDb.batch(), ids = new Set();
     articles.forEach((a, i) => { ids.add(a.id); batch.set(fbDb.collection("articles").doc(a.id), { ...a, _order: i }); });
     remoteIds.forEach(id => { if (!ids.has(id)) batch.delete(fbDb.collection("articles").doc(id)); });
     await batch.commit();
-  } catch (e) { showToast("Gagal menyimpan ke server (cek aturan Firestore / ukuran foto).", "error"); }
+  } catch (e) {
+    console.error("Simpan Firestore:", e);
+    const c = e && e.code || "", m = (e && e.message || "").toLowerCase();
+    let pesan = `Gagal menyimpan ke server (${c || "error"}).`;
+    if (c === "permission-denied") pesan = "Ditolak aturan Firestore (Rules). Pastikan sudah login developer dan Rules mengizinkan tulis.";
+    else if (c === "not-found" || m.includes("database") && m.includes("not exist")) pesan = "Database Firestore belum dibuat di Firebase Console (atau projectId salah).";
+    else if (c === "invalid-argument" || c === "resource-exhausted" || m.includes("size") || m.includes("bytes")) pesan = "Data terlalu besar (kemungkinan foto). Pakai foto lebih kecil.";
+    else if (c === "unavailable" || c === "deadline-exceeded") pesan = "Koneksi ke server Firebase bermasalah. Coba lagi.";
+    showToast(pesan, "error");
+  }
 }
 function startRealtimeClock() {
   const el = document.getElementById("header-clock");
@@ -895,6 +901,7 @@ function openArticleOverlay(id) {
   $("reader-publish-date").textContent = art.publishedAt; $("reader-hero-img").src = art.imageUrl;
   $("reader-img-caption").innerHTML = `<i data-lucide="camera" class="w-3.5 h-3.5 text-slate-400 shrink-0 mt-0.5"></i><span>${escapeHtml(art.caption || "Dokumentasi Redaksi DERUKALTIM-News")}</span>`;
   const body = $("reader-body-text"); body.style.fontSize = `${readerFontSizePx}px`; body.innerHTML = renderFormattedEditorialBody(art.content);
+  $("reader-redaksi-box").innerHTML = `<strong class="text-slate-700">Redaksi:</strong> ${escapeHtml(art.redaksiName || DEFAULT_REDAKSI_NAME)}<br><strong class="text-slate-700">Alamat Redaksi:</strong> ${escapeHtml(art.redaksiAddress || DEFAULT_REDAKSI_ADDRESS)}`;
   $("reader-topic-tags").innerHTML = (Array.isArray(art.tags) ? art.tags : ["Kalimantan Timur"]).map(t => `
     <button onclick="closeArticleOverlay(); document.getElementById('global-search-input').value='${escapeHtml(t)}'; handleSearchInput('${escapeHtml(t)}')" class="text-xs font-bold bg-slate-100 hover:bg-editorial-crimson hover:text-white text-slate-700 px-3 py-1 rounded-lg transition-colors">#${escapeHtml(t)}</button>`).join("");
   $("reader-related-cards").innerHTML = getPublishedArticles().filter(a => a.id !== id).slice(0, 2).map(r => `
@@ -974,12 +981,32 @@ function onEditorInput() {
   $("live-preview-badge").textContent = { reguler:"Reguler", headline:"Headline Utama", pilihan:"Pilihan Redaksi", breaking:"Breaking Ticker" }[placement] || "Reguler";
 }
 function selectGalleryPreset(k) { if (!GALLERY_PRESETS[k]) return; document.getElementById("cms-image-url").value = GALLERY_PRESETS[k]; onEditorInput(); showToast("Foto dari galeri stok diterapkan.", "info"); }
-function handleLocalPhotoUpload(e) {
+function setPhotoLimitLabel() { const el = document.getElementById("photo-limit-label"); if (el) el.textContent = `JPG, PNG, WEBP (Maks. ${MAX_PHOTO_MB} MB)`; }
+function compressImageFile(file) {
+  return new Promise((resolve, reject) => {
+    const url = URL.createObjectURL(file), img = new Image();
+    img.onload = () => {
+      URL.revokeObjectURL(url);
+      let w = Math.min(img.width, 1200), h = Math.round(img.height * w / img.width), q = 0.85;
+      const draw = () => { const c = document.createElement("canvas"); c.width = w; c.height = h; const x = c.getContext("2d"); x.fillStyle = "#fff"; x.fillRect(0, 0, w, h); x.drawImage(img, 0, 0, w, h); return c.toDataURL("image/jpeg", q); };
+      let d = draw();
+      while (d.length > MAX_DATAURL_CHARS && (q > 0.5 || w > 500)) { if (q > 0.5) q -= 0.1; else { w = Math.round(w * 0.8); h = Math.round(h * 0.8); } d = draw(); }
+      resolve(d);
+    };
+    img.onerror = () => { URL.revokeObjectURL(url); reject(new Error("img")); };
+    img.src = url;
+  });
+}
+async function handleLocalPhotoUpload(e) {
   const f = e.target.files[0]; if (!f) return;
-  if (f.size > 2.5 * 1024 * 1024) { showToast("Ukuran file foto melebihi batas 2,5 MB.", "error"); return; }
-  const r = new FileReader();
-  r.onload = ev => { document.getElementById("cms-image-url").value = ev.target.result; onEditorInput(); showToast(`Foto "${f.name}" berhasil dimuat!`, "success"); };
-  r.readAsDataURL(f);
+  if (!f.type.startsWith("image/")) { showToast("File harus berupa gambar (JPG, PNG, WEBP).", "error"); e.target.value = ""; return; }
+  if (f.size > MAX_PHOTO_MB * 1024 * 1024) { showToast(`Ukuran foto ${(f.size / 1048576).toFixed(1)} MB melebihi batas ${MAX_PHOTO_MB} MB.`, "error"); e.target.value = ""; return; }
+  try {
+    const data = await compressImageFile(f);
+    document.getElementById("cms-image-url").value = data; onEditorInput();
+    showToast(`Foto "${f.name}" dimuat (${Math.round(data.length / 1024)} KB setelah dikompres).`, "success");
+  } catch (err) { showToast("Foto tidak bisa dibaca. Coba foto lain.", "error"); }
+  e.target.value = "";
 }
 function applyEditorFormat(tag) {
   const a = document.getElementById("cms-body"), s = a.selectionStart, e = a.selectionEnd, sel = a.value.substring(s, e);
@@ -1002,18 +1029,19 @@ function submitArticleForm(event, statusMode = "published") {
   const editId = document.getElementById("cms-edit-id").value, title = v("cms-title"), lead = v("cms-lead") || title;
   const category = document.getElementById("cms-category").value, placement = document.getElementById("cms-placement").value;
   const author = v("cms-author") || "Yun Darojatun", editor = v("cms-editor") || "Redaksi DERUKALTIM-News", location = v("cms-location") || "Balikpapan";
+  const redaksiName = v("cms-redaksi-name") || DEFAULT_REDAKSI_NAME, redaksiAddress = v("cms-redaksi-address") || DEFAULT_REDAKSI_ADDRESS;
   const imageUrl = v("cms-image-url") || GALLERY_PRESETS.pelabuhan, caption = v("cms-caption"), content = v("cms-body") || lead;
   const tags = v("cms-tags").split(",").map(t => t.trim()).filter(Boolean);
   if (statusMode === "published" && placement === "headline") articles.forEach(a => { if (a.placement === "headline" && a.id !== editId) a.placement = "pilihan"; });
   if (editId) {
     const i = articles.findIndex(a => a.id === editId);
-    if (i !== -1) articles[i] = { ...articles[i], title, lead, category, placement, author, editor, location, imageUrl, caption, content, tags: tags.length ? tags : ["Kalimantan Timur"], status: statusMode };
+    if (i !== -1) articles[i] = { ...articles[i], title, lead, category, placement, author, editor, location, redaksiName, redaksiAddress, imageUrl, caption, content, tags: tags.length ? tags : ["Kalimantan Timur"], status: statusMode };
     resetEditorForm(); showToast(statusMode === "draft" ? "Draf artikel diperbarui." : "Perubahan berita berhasil ditayangkan!", "success");
   } else {
     const n = new Date(), jam = `${String(n.getHours()).padStart(2,"0")}:${String(n.getMinutes()).padStart(2,"0")}`;
     const hari = ["Minggu","Senin","Selasa","Rabu","Kamis","Jumat","Sabtu"][n.getDay()];
     const bln = ["Jan","Feb","Mar","Apr","Mei","Jun","Jul","Agu","Sep","Okt","Nov","Des"][n.getMonth()];
-    articles.unshift({ id:"nn-" + Date.now(), title, lead, category, placement, status:statusMode, views: statusMode === "published" ? 150 : 0, author, editor, location,
+    articles.unshift({ id:"nn-" + Date.now(), title, lead, category, placement, status:statusMode, views: statusMode === "published" ? 150 : 0, author, editor, location, redaksiName, redaksiAddress,
       publishedAt:`${hari}, ${n.getDate()} ${bln} ${n.getFullYear()} • ${jam} WITA`, imageUrl, caption, tags: tags.length ? tags : ["Kalimantan Timur"], content });
     resetEditorForm(); showToast(statusMode === "draft" ? "Naskah disimpan ke daftar Draf." : "Berita baru berhasil diterbitkan!", "success");
   }
@@ -1023,6 +1051,7 @@ function resetEditorForm() {
   const $ = s => document.getElementById(s);
   $("cms-edit-id").value = ""; $("cms-article-form").reset();
   $("cms-author").value = "Yun Darojatun"; $("cms-editor").value = "Redaksi DERUKALTIM-News"; $("cms-location").value = "Balikpapan"; $("cms-image-url").value = GALLERY_PRESETS.pelabuhan;
+  $("cms-redaksi-name").value = DEFAULT_REDAKSI_NAME; $("cms-redaksi-address").value = DEFAULT_REDAKSI_ADDRESS;
   $("editor-panel-title").textContent = "Naskah Berita Baru";
   $("btn-publish-now").innerHTML = `<i data-lucide="send" class="w-4 h-4"></i><span>Terbitkan ke Portal Sekarang</span>`;
   $("btn-cancel-edit").classList.add("hidden"); onEditorInput(); lucide.createIcons();
@@ -1033,6 +1062,7 @@ function loadArticleIntoEditor(id) {
   const $ = s => document.getElementById(s);
   $("cms-edit-id").value = art.id; $("cms-title").value = art.title; $("cms-lead").value = art.lead; $("cms-category").value = art.category; $("cms-placement").value = art.placement;
   $("cms-author").value = art.author; $("cms-editor").value = art.editor || "Redaksi DERUKALTIM-News"; $("cms-location").value = art.location; $("cms-image-url").value = art.imageUrl;
+  $("cms-redaksi-name").value = art.redaksiName || DEFAULT_REDAKSI_NAME; $("cms-redaksi-address").value = art.redaksiAddress || DEFAULT_REDAKSI_ADDRESS;
   $("cms-caption").value = art.caption || ""; $("cms-body").value = art.content; $("cms-tags").value = Array.isArray(art.tags) ? art.tags.join(", ") : "";
   $("editor-panel-title").textContent = "Sunting Artikel";
   $("btn-publish-now").innerHTML = `<i data-lucide="check-circle" class="w-4 h-4"></i><span>Simpan & Tayangkan Perubahan</span>`;
