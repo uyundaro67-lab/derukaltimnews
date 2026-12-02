@@ -1,0 +1,1336 @@
+<!DOCTYPE html>
+<html lang="id" class="scroll-smooth">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>DERUKALTIM-News — Jendela Informasi Kalimantan Timur & Nusantara</title>
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 120 120%22%3E%3Cdefs%3E%3ClinearGradient id=%22g%22 x1=%220%22 y1=%220%22 x2=%221%22 y2=%221%22%3E%3Cstop offset=%220%22 stop-color=%22%23B91C1C%22/%3E%3Cstop offset=%221%22 stop-color=%22%237F1D1D%22/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width=%22120%22 height=%22120%22 rx=%2234%22 fill=%22url(%23g)%22/%3E%3Cpath d=%22M42 32H60A28 28 0 0 1 60 88H42Z%22 fill=%22none%22 stroke=%22%23fff%22 stroke-width=%2213%22 stroke-linejoin=%22round%22/%3E%3Ccircle cx=%2263%22 cy=%2260%22 r=%226.5%22 fill=%22%230F172A%22/%3E%3C/svg%3E">
+<script src="https://cdn.tailwindcss.com"></script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Merriweather:ital,wght@0,400;0,700;0,900;1,400;1,700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<script src="https://unpkg.com/lucide@latest"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+<script>
+tailwind.config = { theme: { extend: {
+  fontFamily: { serif: ['Merriweather','Georgia','serif'], sans: ['"Plus Jakarta Sans"','system-ui','sans-serif'] },
+  colors: { editorial: { crimson:'#991B1B', crimsonHover:'#7F1D1D', slate:'#0F172A', paper:'#F8FAFC', border:'#E2E8F0' } }
+}}}
+</script>
+<style>
+@keyframes marquee { 0%{transform:translateX(0%)} 100%{transform:translateX(-50%)} }
+.animate-marquee { display:flex; width:max-content; animation:marquee 42s linear infinite; }
+.animate-marquee:hover { animation-play-state:paused; }
+.prose-editorial p { margin-bottom:1.4rem; line-height:1.9; color:#1E293B; }
+.prose-editorial.drop-cap > p:first-of-type::first-letter { float:left; font-family:'Merriweather',Georgia,serif; font-size:3.4rem; line-height:.85; padding:4px 12px 2px 0; font-weight:900; color:#991B1B; }
+.prose-editorial h2 { font-family:'Merriweather',Georgia,serif; font-weight:700; font-size:1.4rem; color:#0F172A; margin-top:2.1rem; margin-bottom:.9rem; line-height:1.4; }
+.prose-editorial blockquote { border-left:4px solid #991B1B; background:#F8FAFC; padding:1.25rem 1.5rem; margin:1.75rem 0; font-family:'Merriweather',Georgia,serif; font-style:italic; font-size:1.1rem; line-height:1.75; color:#0F172A; border-radius:0 .75rem .75rem 0; }
+.prose-editorial ul { list-style:disc; padding-left:1.5rem; margin-bottom:1.4rem; color:#1E293B; }
+.prose-editorial li { margin-bottom:.5rem; line-height:1.75; }
+.no-scrollbar::-webkit-scrollbar { display:none; }
+.no-scrollbar { -ms-overflow-style:none; scrollbar-width:none; }
+/* Elemen khusus developer disembunyikan dari pengunjung */
+body:not(.is-dev) .dev-only { display:none !important; }
+</style>
+</head>
+<body class="bg-editorial-paper text-slate-900 font-sans antialiased selection:bg-editorial-crimson selection:text-white">
+
+<div id="toast-container" class="fixed bottom-5 right-5 z-[110] flex flex-col gap-2.5 pointer-events-none max-w-sm w-full px-4 sm:px-0"></div>
+
+<!-- TOP BAR -->
+<div class="bg-editorial-slate text-slate-300 text-xs border-b border-slate-800">
+  <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-2 flex flex-wrap items-center justify-between gap-2">
+    <div class="flex items-center gap-3 sm:gap-4 flex-wrap">
+      <span class="inline-flex items-center gap-1.5 font-medium text-white"><i data-lucide="calendar" class="w-3.5 h-3.5 text-red-400"></i><span id="header-date">Minggu, 29 November 2026</span></span>
+      <span class="text-slate-600 hidden sm:inline">|</span>
+      <span class="inline-flex items-center gap-1.5 font-semibold text-amber-300 tabular-nums"><i data-lucide="clock" class="w-3.5 h-3.5"></i><span id="header-clock">15:10:00 WITA</span></span>
+      <span class="text-slate-600 hidden md:inline">|</span>
+      <span class="hidden md:inline-flex items-center gap-1.5 text-slate-300"><i data-lucide="map-pin" class="w-3.5 h-3.5 text-red-400"></i>Balikpapan, Kalimantan Timur • 30°C Cerah</span>
+    </div>
+    <div class="flex items-center gap-3">
+      <button onclick="openEditorialInfoModal()" class="hidden sm:inline-flex items-center gap-1 text-slate-300 hover:text-white transition-colors"><i data-lucide="shield-check" class="w-3.5 h-3.5 text-emerald-400"></i><span>Redaksi & Pedoman Siber</span></button>
+      <span class="text-slate-700 hidden sm:inline">|</span>
+      <button id="toggle-workspace-btn" onclick="toggleWorkspace()" class="inline-flex items-center gap-1.5 bg-editorial-crimson hover:bg-editorial-crimsonHover text-white font-bold px-3 py-1 rounded-md shadow-sm transition-all">
+        <i data-lucide="lock" class="w-3.5 h-3.5"></i><span id="toggle-workspace-label">Dapur Admin</span>
+      </button>
+      <button onclick="devLogout()" class="dev-only text-slate-300 hover:text-white font-semibold">Logout</button>
+    </div>
+  </div>
+</div>
+
+<!-- MASTHEAD -->
+<header class="bg-white border-b border-editorial-border sticky top-0 z-40 shadow-[0_1px_3px_rgba(15,23,42,0.04)]">
+  <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+    <div class="py-4 sm:py-5 flex flex-col md:flex-row md:items-center justify-between gap-4">
+      <div class="flex items-center justify-between">
+        <a href="#beranda" onclick="goHome(event)" class="group flex items-center gap-3.5">
+          <svg class="w-11 h-11 sm:w-12 sm:h-12 shrink-0 drop-shadow-sm group-hover:scale-105 transition-transform" viewBox="0 0 120 120" role="img" aria-label="Logo DERUKALTIM-News"><defs><linearGradient id="lgh" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#B91C1C"/><stop offset="1" stop-color="#7F1D1D"/></linearGradient></defs><rect width="120" height="120" rx="34" fill="url(#lgh)"/><path d="M42 32H60A28 28 0 0 1 60 88H42Z" fill="none" stroke="#fff" stroke-width="13" stroke-linejoin="round"/><circle cx="63" cy="60" r="6.5" fill="#0F172A"/></svg><div>
+            <div class="flex items-center gap-2">
+              <span class="font-sans font-extrabold text-2xl sm:text-3xl tracking-tighter text-editorial-slate leading-none">DERUKALTIM</span>
+              <span class="bg-editorial-crimson text-white text-[10px] sm:text-xs font-bold tracking-widest px-2.5 py-1 rounded-full leading-none">NEWS</span>
+            </div>
+            <p class="mt-1.5 text-[11px] sm:text-xs font-medium text-slate-500 tracking-wide">Jendela Informasi Kalimantan Timur & Nusantara</p>
+          </div>
+        </a>
+      </div>
+      <div class="flex items-center gap-3 w-full md:w-auto">
+        <div class="relative flex-1 md:w-80 lg:w-96">
+          <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none"></i>
+          <input type="text" id="global-search-input" oninput="handleSearchInput(this.value)" placeholder="Cari berita atau kanal: Samarinda, Pontianak, UMKM..." class="w-full pl-10 pr-9 py-2.5 bg-slate-100/90 hover:bg-slate-100 focus:bg-white border border-slate-200 focus:border-editorial-crimson rounded-xl text-sm text-slate-800 placeholder-slate-400 focus:outline-none transition-all">
+          <button id="search-clear-btn" onclick="clearSearchInput()" class="hidden absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-700" title="Hapus pencarian"><i data-lucide="x" class="w-4 h-4"></i></button>
+        </div>
+        <button onclick="openCmsEditorNew()" class="dev-only hidden md:inline-flex items-center gap-2 bg-editorial-slate hover:bg-slate-800 text-white text-xs font-bold px-4 py-2.5 rounded-xl border-b-2 border-editorial-crimson shadow-sm transition-all shrink-0">
+          <i data-lucide="file-plus-2" class="w-4 h-4 text-red-400"></i><span>Tulis & Upload Berita</span>
+        </button>
+      </div>
+    </div>
+    <nav aria-label="Kanal Rubrik" class="relative border-t border-slate-100 py-2 flex items-center justify-between gap-3">
+      <div class="relative shrink-0">
+        <button id="rubrik-picker-btn" onclick="toggleRubrikPicker(event)" aria-haspopup="listbox" class="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg bg-editorial-slate hover:bg-slate-800 text-white text-[13px] font-bold">
+          <i data-lucide="map-pin" class="w-3.5 h-3.5 text-red-400"></i><span id="rubrik-picker-label">Pilih Kanal</span><i data-lucide="chevron-down" class="w-3.5 h-3.5"></i>
+        </button>
+        <div id="rubrik-picker" onclick="event.stopPropagation()" class="hidden absolute left-0 top-full mt-2 w-72 max-w-[85vw] bg-white border border-slate-200 rounded-2xl shadow-xl z-50 p-3">
+          <input type="text" id="rubrik-picker-search" oninput="renderRubrikPicker()" onkeydown="if(event.key==='Enter'){pickFirstRubrik()}" placeholder="Cari kanal atau kota..." class="w-full px-3 py-2 rounded-lg border border-slate-300 focus:border-editorial-crimson text-sm outline-none">
+          <div id="rubrik-picker-list" class="max-h-72 overflow-y-auto mt-2"></div>
+        </div>
+      </div>
+      <div id="category-tabs" class="flex items-center gap-1 sm:gap-1.5 overflow-x-auto no-scrollbar text-[13px] font-bold"></div>
+      <span class="hidden xl:inline-flex items-center gap-1.5 text-[11px] font-semibold text-slate-400 shrink-0"><span class="w-2 h-2 rounded-full bg-emerald-500"></span>Redaksi Online</span>
+    </nav>
+  </div>
+  <div class="bg-slate-900 text-white border-t border-slate-800">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-9 flex items-center overflow-hidden">
+      <div class="bg-editorial-crimson text-white text-[11px] font-extrabold uppercase tracking-wider px-2.5 py-0.5 rounded mr-3 shrink-0 flex items-center gap-1.5"><span class="w-1.5 h-1.5 rounded-full bg-white animate-pulse"></span><span>TERKINI</span></div>
+      <div class="overflow-hidden flex-1 relative"><div id="breaking-ticker-track" class="animate-marquee flex items-center gap-10 text-xs font-medium text-slate-200"></div></div>
+    </div>
+  </div>
+</header>
+
+<!-- PORTAL PEMBACA -->
+<main id="portal-reader-view" class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8">
+  <div id="active-filter-banner" class="hidden mb-6 bg-white border border-editorial-border rounded-2xl p-4 sm:px-6 flex flex-wrap items-center justify-between gap-3 shadow-sm">
+    <div class="flex items-center gap-3">
+      <span class="w-1.5 h-9 bg-editorial-crimson rounded-full"></span>
+      <div><p class="text-[11px] font-bold uppercase tracking-wider text-slate-400">Indeks Kanal & Pencarian</p><h1 id="active-filter-heading" class="font-serif font-bold text-xl text-editorial-slate">Semua Berita</h1></div>
+    </div>
+    <button onclick="resetAllFilters()" class="text-xs font-bold text-editorial-crimson hover:bg-red-50 border border-red-200 px-3.5 py-2 rounded-xl transition-colors inline-flex items-center gap-1.5"><i data-lucide="arrow-left" class="w-3.5 h-3.5"></i><span>Kembali ke Halaman Utama</span></button>
+  </div>
+
+  <section id="editorial-hero-section" class="grid grid-cols-1 lg:grid-cols-12 gap-7 mb-10">
+    <div class="lg:col-span-8 flex flex-col gap-6">
+      <div id="hero-lead-slot"></div>
+      <div>
+        <div class="flex items-center justify-between mb-3.5">
+          <div class="flex items-center gap-2"><span class="w-2 h-2 rounded-full bg-editorial-crimson"></span><h2 class="text-xs font-extrabold uppercase tracking-wider text-slate-500">Sorotan Utama Redaksi</h2></div>
+          <span class="h-px flex-1 bg-slate-200 ml-3"></span>
+        </div>
+        <div id="sub-headline-grid" class="grid grid-cols-1 sm:grid-cols-3 gap-4"></div>
+      </div>
+    </div>
+    <aside class="lg:col-span-4 flex flex-col gap-6">
+      <div class="bg-white rounded-2xl border border-editorial-border p-5 sm:p-6 shadow-sm">
+        <div class="flex items-center justify-between pb-3.5 mb-4 border-b-2 border-editorial-slate">
+          <div class="flex items-center gap-2"><span class="w-2 h-5 bg-editorial-crimson rounded-sm"></span><h2 class="font-serif font-bold text-lg text-editorial-slate">Terpopuler</h2></div>
+          <span class="text-[11px] font-bold uppercase tracking-wider text-slate-400">Most Read</span>
+        </div>
+        <div id="most-read-list" class="divide-y divide-slate-100"></div>
+      </div>
+      <div class="bg-white rounded-2xl border border-editorial-border p-5 sm:p-6 shadow-sm">
+        <div class="flex items-center justify-between pb-3.5 mb-4 border-b border-slate-200">
+          <div class="flex items-center gap-2"><i data-lucide="award" class="w-4 h-4 text-editorial-crimson"></i><h2 class="font-serif font-bold text-base text-editorial-slate">Sorotan UMKM & Daerah</h2></div>
+          <button onclick="selectCategoryTab('Ekonomi & UMKM')" class="text-[11px] font-bold text-editorial-crimson hover:underline">Indeks →</button>
+        </div>
+        <div id="umkm-spotlight-list" class="space-y-4"></div>
+      </div>
+      <div class="bg-editorial-slate text-white rounded-2xl p-5 shadow-sm border-t-4 border-editorial-crimson">
+        <div class="flex items-center justify-between mb-3"><span class="text-[11px] font-extrabold uppercase tracking-wider text-red-400">Info Layanan Daerah</span><span class="text-[11px] text-slate-400">Kaltim & IKN</span></div>
+        <h3 class="font-serif font-bold text-base mb-2">Kirim Info Warga & Rilis Pers</h3>
+        <p class="text-xs text-slate-300 leading-relaxed mb-4">Memiliki informasi peristiwa di Balikpapan, Penajam Paser Utara, atau kegiatan UMKM lokal? Kirimkan ke meja redaksi kami dan tim akan memverifikasi sebelum tayang.</p>
+        <a href="mailto:uyundaro67@gmail.com" class="w-full py-2.5 px-4 bg-white hover:bg-slate-100 text-editorial-slate font-bold text-xs rounded-xl transition-colors flex items-center justify-center gap-1.5"><i data-lucide="mail" class="w-3.5 h-3.5 text-editorial-crimson"></i><span>Hubungi Redaksi</span></a>
+      </div>
+    </aside>
+  </section>
+
+  <section class="grid grid-cols-1 lg:grid-cols-12 gap-7">
+    <div class="lg:col-span-8">
+      <div class="flex flex-wrap items-center justify-between gap-2 pb-3.5 mb-5 border-b-2 border-editorial-slate">
+        <div class="flex items-center gap-2.5"><span class="w-2.5 h-6 bg-editorial-crimson rounded-sm"></span><h2 id="chronological-feed-title" class="font-serif font-bold text-xl sm:text-2xl text-editorial-slate">Berita Terbaru</h2></div>
+        <span id="feed-counter-pill" class="text-xs font-bold text-slate-500 bg-slate-200/70 px-3 py-1 rounded-full">8 Artikel</span>
+      </div>
+      <div id="feed-empty-state" class="hidden bg-white rounded-2xl border border-editorial-border p-10 text-center">
+        <i data-lucide="file-search" class="w-10 h-10 text-slate-300 mx-auto mb-3"></i>
+        <h3 class="font-serif font-bold text-lg text-editorial-slate mb-1">Tidak Ada Berita Ditemukan</h3>
+        <p class="text-xs text-slate-500 max-w-md mx-auto mb-4">Kata kunci atau filter kanal yang Anda pilih belum memiliki artikel. Silakan coba kata kunci lain atau kembali ke indeks utama.</p>
+        <button onclick="resetAllFilters()" class="bg-editorial-crimson text-white text-xs font-bold px-4 py-2.5 rounded-xl">Tampilkan Semua Berita</button>
+      </div>
+      <div id="chronological-feed-list" class="space-y-4"></div>
+      <div id="load-more-wrapper" class="mt-6 text-center">
+        <button id="load-more-btn" onclick="loadMoreFeedItems()" class="inline-flex items-center gap-2 bg-white hover:bg-slate-50 text-editorial-slate border border-slate-300 font-bold text-xs px-6 py-3 rounded-xl shadow-sm transition-all"><span>Muat Berita Sebelumnya</span><i data-lucide="chevron-down" class="w-4 h-4"></i></button>
+      </div>
+    </div>
+    <aside class="lg:col-span-4 space-y-6">
+      <div class="bg-white rounded-2xl border border-editorial-border p-5 sm:p-6 shadow-sm">
+        <div class="flex items-center justify-between pb-3 mb-4 border-b border-slate-200">
+          <div class="flex items-center gap-2"><i data-lucide="quote" class="w-4 h-4 text-editorial-crimson"></i><h2 class="font-serif font-bold text-base text-editorial-slate">Kolom Opini & Gagasan</h2></div>
+          <button onclick="selectCategoryTab('Opini')" class="text-[11px] font-bold text-editorial-crimson hover:underline">Semua →</button>
+        </div>
+        <div id="opinion-sidebar-list" class="space-y-4"></div>
+      </div>
+    </aside>
+  </section>
+  <!-- IKLAN -->
+  <section id="ads-section" class="mt-10 pt-6 border-t border-slate-200" aria-label="Ruang Iklan">
+    <div class="flex items-center justify-between mb-3">
+      <h2 class="text-[11px] font-extrabold uppercase tracking-wider text-slate-500 inline-flex items-center gap-1.5"><i data-lucide="megaphone" class="w-3.5 h-3.5 text-editorial-crimson"></i>Ruang Iklan</h2>
+      <span class="text-[10px] text-slate-400">Klik iklan untuk detail</span>
+    </div>
+    <div id="ads-grid" class="grid grid-cols-2 sm:grid-cols-4 gap-3"></div>
+  </section>
+</main>
+
+<!-- READER OVERLAY -->
+<div id="article-reader-overlay" class="hidden fixed inset-0 z-50 bg-slate-950/75 backdrop-blur-sm overflow-y-auto">
+  <div class="min-h-screen px-2 sm:px-6 py-4 sm:py-8 flex justify-center">
+    <article class="bg-white w-full max-w-4xl rounded-2xl sm:rounded-3xl shadow-2xl border border-slate-200 overflow-hidden my-auto">
+      <div class="sticky top-0 z-20 bg-white/95 backdrop-blur border-b border-slate-200 px-4 sm:px-8 py-3 flex items-center justify-between gap-3">
+        <nav class="flex items-center gap-1.5 text-xs font-semibold text-slate-500 truncate">
+          <button onclick="closeArticleOverlay()" class="text-editorial-slate hover:text-editorial-crimson font-bold inline-flex items-center gap-1"><i data-lucide="arrow-left" class="w-4 h-4"></i><span>Beranda</span></button>
+          <span>/</span><span id="reader-crumb-category" class="text-editorial-crimson font-bold truncate">Kanal</span>
+        </nav>
+        <div class="flex items-center gap-1.5 sm:gap-2 shrink-0">
+          <div class="hidden sm:flex items-center bg-slate-100 rounded-lg p-0.5 border border-slate-200" title="Ukuran Huruf Baca">
+            <button onclick="adjustReaderFontSize(-1)" class="px-2 py-1 text-xs font-bold text-slate-700 hover:bg-white rounded">A-</button>
+            <button onclick="adjustReaderFontSize(1)" class="px-2 py-1 text-xs font-bold text-slate-700 hover:bg-white rounded">A+</button>
+          </div>
+          <button onclick="toggleReaderDropCap()" class="hidden sm:inline-flex px-2.5 py-1.5 text-xs font-bold bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-lg" title="Aktif/Nonaktifkan Drop Cap">DropCap</button>
+          <button onclick="editCurrentArticleFromReader()" class="dev-only inline-flex items-center gap-1 text-xs font-bold bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200 px-2.5 py-1.5 rounded-lg transition-colors" title="Sunting Berita Ini"><i data-lucide="pencil" class="w-3.5 h-3.5"></i><span class="hidden sm:inline">Edit</span></button>
+          <button onclick="closeArticleOverlay()" class="w-8 h-8 rounded-full bg-slate-100 hover:bg-red-100 hover:text-editorial-crimson flex items-center justify-center text-slate-600 transition-colors" aria-label="Tutup"><i data-lucide="x" class="w-5 h-5"></i></button>
+        </div>
+      </div>
+      <div class="p-5 sm:p-10 lg:p-12">
+        <div class="flex flex-wrap items-center gap-2 mb-4">
+          <span id="reader-badge-category" class="bg-editorial-crimson text-white text-xs font-extrabold uppercase tracking-wider px-3 py-1 rounded-md">Utama</span>
+          <span id="reader-badge-location" class="bg-slate-100 text-slate-700 text-xs font-bold px-3 py-1 rounded-md inline-flex items-center gap-1"><i data-lucide="map-pin" class="w-3.5 h-3.5 text-editorial-crimson"></i><span>Balikpapan</span></span>
+          <span id="reader-reading-time" class="text-xs font-medium text-slate-500 ml-auto">3 menit baca</span>
+        </div>
+        <h1 id="reader-headline" class="font-serif font-black text-2xl sm:text-4xl text-editorial-slate leading-tight mb-4">Judul Artikel Berita</h1>
+        <p id="reader-subheadline" class="text-base sm:text-lg text-slate-600 font-medium leading-relaxed mb-6 border-l-4 border-editorial-crimson pl-4">Ringkasan atau lead artikel berita.</p>
+        <div class="flex flex-wrap items-center justify-between gap-4 py-4 border-y border-slate-200 mb-7">
+          <div class="flex items-center gap-3">
+            <div id="reader-author-initials" class="w-10 h-10 rounded-full bg-editorial-slate text-white font-serif font-bold flex items-center justify-center text-sm">YD</div>
+            <div class="text-xs sm:text-sm">
+              <p class="font-bold text-slate-900">Penulis: <span id="reader-author-name" class="text-editorial-crimson">Yun Darojatun</span><span class="text-slate-400 font-normal mx-1">•</span><span class="text-slate-600 font-medium">Redaktur: <span id="reader-editor-name">Redaksi DERUKALTIM-News</span></span></p>
+              <p id="reader-publish-date" class="text-xs text-slate-500 mt-0.5">Minggu, 29 November 2026 • 14:00 WITA</p>
+            </div>
+          </div>
+          <div class="flex flex-wrap items-center gap-2">
+            <button onclick="shareViaWhatsApp()" class="inline-flex items-center gap-1.5 bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold px-3 py-2 rounded-lg transition-colors"><i data-lucide="message-circle" class="w-3.5 h-3.5"></i><span>WhatsApp</span></button>
+            <button onclick="shareViaFacebook()" class="inline-flex items-center gap-1.5 bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold px-3 py-2 rounded-lg transition-colors"><i data-lucide="facebook" class="w-3.5 h-3.5"></i><span>Facebook</span></button>
+            <button onclick="shareViaInstagram()" class="inline-flex items-center gap-1.5 bg-gradient-to-r from-fuchsia-600 via-pink-600 to-orange-500 hover:opacity-90 text-white text-xs font-bold px-3 py-2 rounded-lg transition-colors"><i data-lucide="instagram" class="w-3.5 h-3.5"></i><span>Instagram</span></button>
+            <button onclick="copyCurrentArticleUrl()" class="inline-flex items-center gap-1.5 bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-bold px-3 py-2 rounded-lg transition-colors"><i data-lucide="link" class="w-3.5 h-3.5"></i><span>Salin Tautan</span></button>
+          </div>
+        </div>
+        <figure class="mb-8">
+          <div class="aspect-video w-full rounded-2xl overflow-hidden bg-slate-100 border border-slate-200"><img id="reader-hero-img" src="" alt="Foto Berita" class="w-full h-full object-cover" onerror="this.src='https://placehold.co/1200x675/0F172A/FFFFFF?text=DERUKALTIM-News'"></div>
+          <figcaption id="reader-img-caption" class="mt-2.5 text-xs text-slate-500 italic flex items-start gap-1.5"><i data-lucide="camera" class="w-3.5 h-3.5 text-slate-400 shrink-0 mt-0.5"></i><span>Keterangan foto liputan.</span></figcaption>
+        </figure>
+        <div id="reader-body-text" class="prose-editorial drop-cap text-[17px]"></div>
+        <div id="reader-redaksi-box" class="mt-6 text-xs text-slate-500 bg-slate-50 border border-slate-200 rounded-xl p-3.5 leading-relaxed"></div>
+        <div class="mt-8 pt-6 border-t border-slate-200 flex flex-wrap items-center gap-2">
+          <span class="text-xs font-extrabold uppercase tracking-wider text-slate-400 mr-1">Topik:</span><div id="reader-topic-tags" class="flex flex-wrap gap-2"></div>
+        </div>
+        <div class="mt-10 bg-slate-50 rounded-2xl p-5 sm:p-6 border border-slate-200">
+          <h3 class="font-serif font-bold text-lg text-editorial-slate mb-4 flex items-center gap-2"><span class="w-1.5 h-5 bg-editorial-crimson rounded-sm"></span><span>Berita Terkait Lainnya</span></h3>
+          <div id="reader-related-cards" class="grid grid-cols-1 sm:grid-cols-2 gap-4"></div>
+        </div>
+      </div>
+    </article>
+  </div>
+</div>
+
+<!-- DAPUR REDAKSI (DEVELOPER) -->
+<section id="cms-workspace-view" class="hidden max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8">
+  <div class="bg-editorial-slate text-white rounded-2xl sm:rounded-3xl p-6 sm:p-8 mb-6 shadow-md border-b-4 border-editorial-crimson flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+    <div>
+      <div class="inline-flex items-center gap-2 bg-red-950/80 border border-red-800/60 text-red-200 text-[11px] font-extrabold uppercase tracking-wider px-3 py-1 rounded-full mb-2"><span class="w-2 h-2 rounded-full bg-emerald-400"></span><span>Developer Content Management System</span></div>
+      <h1 class="font-serif font-bold text-2xl sm:text-3xl">Dapur Redaksi DERUKALTIM-News</h1>
+      <p class="text-slate-300 text-xs sm:text-sm mt-1">Ruang kerja developer untuk menulis, menyunting, dan menayangkan berita.</p>
+    </div>
+    <button onclick="switchWorkspaceMode('portal')" class="inline-flex items-center gap-2 bg-white hover:bg-slate-100 text-editorial-slate font-bold text-xs px-4 py-2.5 rounded-xl shadow-sm transition-colors"><i data-lucide="external-link" class="w-4 h-4 text-editorial-crimson"></i><span>Lihat Portal Publik</span></button>
+  </div>
+
+  <div class="bg-white rounded-2xl border border-editorial-border p-1.5 mb-6 flex flex-wrap gap-1.5 shadow-sm">
+    <button id="cms-tab-btn-editor" onclick="switchCmsTab('editor')" class="flex-1 sm:flex-none px-4 py-2.5 rounded-xl text-xs font-bold transition-all bg-editorial-slate text-white flex items-center justify-center gap-2"><i data-lucide="file-edit" class="w-4 h-4 text-red-400"></i><span>1. Tulis / Edit Artikel</span></button>
+    <button id="cms-tab-btn-manage" onclick="switchCmsTab('manage')" class="flex-1 sm:flex-none px-4 py-2.5 rounded-xl text-xs font-bold transition-all text-slate-600 hover:bg-slate-100 flex items-center justify-center gap-2"><i data-lucide="layers" class="w-4 h-4"></i><span>2. Kelola Berita Tayang (<span id="cms-manage-count">8</span>)</span></button>
+    <button id="cms-tab-btn-settings" onclick="switchCmsTab('settings')" class="flex-1 sm:flex-none px-4 py-2.5 rounded-xl text-xs font-bold transition-all text-slate-600 hover:bg-slate-100 flex items-center justify-center gap-2"><i data-lucide="database" class="w-4 h-4"></i><span>3. Export/Import JSON</span></button>
+    <button id="cms-tab-btn-ads" onclick="switchCmsTab('ads')" class="flex-1 sm:flex-none px-4 py-2.5 rounded-xl text-xs font-bold transition-all text-slate-600 hover:bg-slate-100 flex items-center justify-center gap-2"><i data-lucide="megaphone" class="w-4 h-4"></i><span>4. Kelola Iklan (sisa <span id="cms-ads-left">4</span> slot)</span></button>
+  </div>
+
+  <div id="cms-panel-editor" class="grid grid-cols-1 lg:grid-cols-12 gap-7">
+    <div class="lg:col-span-7 bg-white rounded-2xl sm:rounded-3xl border border-editorial-border p-5 sm:p-8 shadow-sm">
+      <div class="flex items-center justify-between pb-4 mb-6 border-b border-slate-100">
+        <div><h2 id="editor-panel-title" class="font-serif font-bold text-xl text-editorial-slate">Naskah Berita Baru</h2><p class="text-xs text-slate-500">Pastikan kaidah 5W+1H dan ejaan sesuai PUEBI.</p></div>
+        <button id="btn-cancel-edit" onclick="resetEditorForm()" class="hidden text-xs font-bold text-editorial-crimson bg-red-50 hover:bg-red-100 px-3 py-1.5 rounded-lg transition-colors">Batal Edit</button>
+      </div>
+      <form id="cms-article-form" onsubmit="submitArticleForm(event, 'published')" class="space-y-5">
+        <input type="hidden" id="cms-edit-id" value="">
+        <div>
+          <div class="flex items-center justify-between mb-1.5"><label class="text-xs font-extrabold uppercase tracking-wider text-slate-700">Judul Berita (Headline) <span class="text-editorial-crimson">*</span></label><span id="seo-title-counter" class="text-[11px] font-bold text-slate-400">0 / 70 karakter (Ideal SEO: 45-70)</span></div>
+          <input type="text" id="cms-title" required oninput="onEditorInput()" placeholder="Contoh: Perajin Batik Sekar Buen di Bangun Mulya PPU Tembus Pasar Nasional..." class="w-full px-4 py-3 rounded-xl border border-slate-300 focus:border-editorial-crimson focus:ring-2 focus:ring-red-900/10 font-serif font-bold text-base text-editorial-slate placeholder-slate-400 outline-none transition-all">
+        </div>
+        <div>
+          <label class="block text-xs font-extrabold uppercase tracking-wider text-slate-700 mb-1.5">Teras Berita / Ringkasan (Lead) <span class="text-editorial-crimson">*</span></label>
+          <textarea id="cms-lead" rows="2" required oninput="onEditorInput()" placeholder="Ringkasan padat 1-2 kalimat yang menjelaskan inti peristiwa..." class="w-full px-4 py-2.5 rounded-xl border border-slate-300 focus:border-editorial-crimson focus:ring-2 focus:ring-red-900/10 text-sm text-slate-700 placeholder-slate-400 outline-none transition-all"></textarea>
+        </div>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <div>
+            <label class="block text-xs font-extrabold uppercase tracking-wider text-slate-700 mb-1.5">Kanal Rubrik <span class="text-editorial-crimson">*</span></label>
+            <select id="cms-category" onchange="onEditorInput()" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 focus:border-editorial-crimson text-sm font-semibold text-slate-800 bg-white outline-none">
+              <option value="Balikpapan">Balikpapan</option><option value="Penajam Paser Utara">Penajam Paser Utara</option><option value="Paser">Paser</option><option value="Kutai Kartanegara">Kutai Kartanegara</option><option value="Samarinda">Samarinda</option><option value="Bontang">Bontang</option><option value="Tarakan">Tarakan</option><option value="Banjarmasin">Banjarmasin</option><option value="Banjarbaru">Banjarbaru</option><option value="Palangka Raya">Palangka Raya</option><option value="Pontianak">Pontianak</option><option value="Singkawang">Singkawang</option><option value="Ekonomi & UMKM">Ekonomi & UMKM</option><option value="Hukum & Kriminal">Hukum & Kriminal</option><option value="Humaniora & Feature">Humaniora & Feature</option><option value="Opini">Opini</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-xs font-extrabold uppercase tracking-wider text-slate-700 mb-1.5">Penempatan Tayang</label>
+            <select id="cms-placement" onchange="onEditorInput()" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 focus:border-editorial-crimson text-sm font-semibold text-slate-800 bg-white outline-none">
+              <option value="reguler">Berita Reguler (Feed Terbaru)</option><option value="headline">Headline Utama (Hero Lead)</option><option value="pilihan">Pilihan Redaksi (Sub-Headline)</option><option value="breaking">Breaking News Ticker</option>
+            </select>
+          </div>
+        </div>
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+          <div><label class="block text-xs font-extrabold uppercase tracking-wider text-slate-700 mb-1.5">Penulis / Reporter</label><input type="text" id="cms-author" value="Yun Darojatun" oninput="onEditorInput()" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 focus:border-editorial-crimson text-sm font-medium text-slate-800 outline-none"></div>
+          <div><label class="block text-xs font-extrabold uppercase tracking-wider text-slate-700 mb-1.5">Redaktur / Editor</label><input type="text" id="cms-editor" value="Redaksi DERUKALTIM-News" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 focus:border-editorial-crimson text-sm font-medium text-slate-800 outline-none"></div>
+          <div><label class="block text-xs font-extrabold uppercase tracking-wider text-slate-700 mb-1.5">Lokasi Liputan</label><input type="text" id="cms-location" value="Balikpapan" oninput="onEditorInput()" placeholder="Misal: Waru, PPU" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 focus:border-editorial-crimson text-sm font-medium text-slate-800 outline-none"></div>
+        </div>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <div><label class="block text-xs font-extrabold uppercase tracking-wider text-slate-700 mb-1.5">Nama Redaksi</label><input type="text" id="cms-redaksi-name" value="DERUKALTIM-News" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 focus:border-editorial-crimson text-sm font-medium text-slate-800 outline-none"></div>
+          <div><label class="block text-xs font-extrabold uppercase tracking-wider text-slate-700 mb-1.5">Alamat Redaksi</label><input type="text" id="cms-redaksi-address" value="Jl. Marsma R. Iswahyudi, Sepinggan, Balikpapan Selatan, Kota Balikpapan, Kalimantan Timur" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 focus:border-editorial-crimson text-sm font-medium text-slate-800 outline-none"></div>
+        </div>
+        <div class="bg-slate-50 rounded-2xl p-4 sm:p-5 border border-slate-200 space-y-3.5">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <label class="text-xs font-extrabold uppercase tracking-wider text-slate-700 inline-flex items-center gap-1.5"><i data-lucide="image" class="w-4 h-4 text-editorial-crimson"></i><span>Foto Utama Liputan (Rasio 16:9)</span></label>
+            <div class="flex flex-wrap items-center gap-1.5">
+              <span class="text-[11px] text-slate-500">Galeri Stok:</span>
+              <button type="button" onclick="selectGalleryPreset('pelabuhan')" class="text-[11px] font-bold bg-white hover:bg-red-50 border border-slate-200 px-2 py-0.5 rounded text-slate-700">Pelabuhan</button>
+              <button type="button" onclick="selectGalleryPreset('umkm')" class="text-[11px] font-bold bg-white hover:bg-red-50 border border-slate-200 px-2 py-0.5 rounded text-slate-700">UMKM Batik</button>
+              <button type="button" onclick="selectGalleryPreset('infrastruktur')" class="text-[11px] font-bold bg-white hover:bg-red-50 border border-slate-200 px-2 py-0.5 rounded text-slate-700">Infrastruktur</button>
+              <button type="button" onclick="selectGalleryPreset('pesisir')" class="text-[11px] font-bold bg-white hover:bg-red-50 border border-slate-200 px-2 py-0.5 rounded text-slate-700">Pesisir</button>
+            </div>
+          </div>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <label class="flex flex-col items-center justify-center border-2 border-dashed border-slate-300 hover:border-editorial-crimson bg-white rounded-xl p-3.5 cursor-pointer transition-colors text-center">
+              <i data-lucide="upload-cloud" class="w-6 h-6 text-editorial-crimson mb-1"></i><span class="text-xs font-bold text-slate-800">Upload Foto dari Perangkat</span><span id="photo-limit-label" class="text-[10px] text-slate-400">JPG, PNG, WEBP (Maks. 2 MB)</span>
+              <input type="file" id="cms-file-input" accept="image/*" onchange="handleLocalPhotoUpload(event)" class="hidden">
+            </label>
+            <div class="flex flex-col justify-center"><label class="text-[11px] font-bold text-slate-500 mb-1">Atau Masukkan Tautan URL Foto:</label>
+              <input type="url" id="cms-image-url" oninput="onEditorInput()" value="https://images.unsplash.com/photo-1578575437130-527eed3abbec?auto=format&fit=crop&w=1200&q=80" placeholder="https://..." class="w-full px-3 py-2.5 rounded-xl border border-slate-300 bg-white text-xs text-slate-700 outline-none focus:border-editorial-crimson"></div>
+          </div>
+          <div><label class="block text-[11px] font-bold text-slate-600 mb-1">Keterangan Foto (Caption) & Kredit Fotografer:</label>
+            <input type="text" id="cms-caption" value="Suasana aktivitas pembangunan dan geliat ekonomi warga Kalimantan Timur. (Foto: Dok. DERUKALTIM-News)" class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white text-xs text-slate-700 outline-none focus:border-editorial-crimson"></div>
+        </div>
+        <div>
+          <div class="flex flex-wrap items-center justify-between gap-2 mb-1.5">
+            <label class="text-xs font-extrabold uppercase tracking-wider text-slate-700">Naskah Berita Lengkap <span class="text-editorial-crimson">*</span></label>
+            <div class="flex items-center gap-1 bg-slate-100 p-1 rounded-lg border border-slate-200">
+              <button type="button" onclick="applyEditorFormat('h2')" class="px-2.5 py-1 text-xs font-extrabold hover:bg-white rounded text-slate-700">Subjudul H2</button>
+              <button type="button" onclick="applyEditorFormat('b')" class="px-2.5 py-1 text-xs font-bold hover:bg-white rounded text-slate-700">B</button>
+              <button type="button" onclick="applyEditorFormat('i')" class="px-2.5 py-1 text-xs italic font-serif hover:bg-white rounded text-slate-700">I</button>
+              <button type="button" onclick="applyEditorFormat('blockquote')" class="px-2.5 py-1 text-xs font-bold hover:bg-white rounded text-editorial-crimson">“Kutipan”</button>
+              <button type="button" onclick="applyEditorFormat('ul')" class="px-2.5 py-1 text-xs font-bold hover:bg-white rounded text-slate-700">• Poin</button>
+            </div>
+          </div>
+          <textarea id="cms-body" rows="9" required oninput="onEditorInput()" placeholder="BALIKPAPAN, DERUKALTIM-News — Tuliskan isi lengkap berita di sini. Pisahkan antarparagraf dengan baris kosong..." class="w-full px-4 py-3 rounded-xl border border-slate-300 focus:border-editorial-crimson focus:ring-2 focus:ring-red-900/10 text-sm leading-relaxed text-slate-800 outline-none transition-all"></textarea>
+          <div class="flex items-center justify-between mt-1.5 text-xs text-slate-500"><span>Gunakan baris kosong antarparagraf.</span><span id="cms-word-counter" class="font-bold text-editorial-slate">0 kata • Estimasi 1 mnt baca</span></div>
+        </div>
+        <div><label class="block text-xs font-extrabold uppercase tracking-wider text-slate-700 mb-1.5">Tag / Kata Kunci (Pisahkan dengan koma)</label>
+          <input type="text" id="cms-tags" value="Balikpapan, Penajam Paser Utara, Kalimantan Timur, DERUKALTIM" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 focus:border-editorial-crimson text-xs text-slate-700 outline-none"></div>
+        <div class="pt-3 border-t border-slate-100 flex flex-wrap items-center gap-3">
+          <button type="submit" id="btn-publish-now" class="flex-1 bg-editorial-crimson hover:bg-editorial-crimsonHover active:scale-[0.99] text-white font-bold text-sm py-3.5 px-6 rounded-xl shadow-md transition-all inline-flex items-center justify-center gap-2"><i data-lucide="send" class="w-4 h-4"></i><span>Terbitkan ke Portal Sekarang</span></button>
+          <button type="button" onclick="saveAsDraft()" class="bg-slate-100 hover:bg-slate-200 text-slate-800 font-bold text-xs py-3.5 px-4 rounded-xl transition-colors inline-flex items-center gap-1.5"><i data-lucide="save" class="w-4 h-4 text-slate-600"></i><span>Simpan Draf</span></button>
+        </div>
+      </form>
+    </div>
+
+    <div class="lg:col-span-5">
+      <div class="bg-white rounded-2xl sm:rounded-3xl border border-editorial-border p-5 sm:p-6 shadow-sm sticky top-28 space-y-5">
+        <div class="flex items-center justify-between pb-3 border-b border-slate-100">
+          <span class="inline-flex items-center gap-1.5 text-xs font-extrabold uppercase tracking-wider text-editorial-crimson"><i data-lucide="eye" class="w-4 h-4"></i><span>Live Preview Kartu & Artikel</span></span>
+          <span id="live-preview-badge" class="text-[10px] font-extrabold uppercase px-2.5 py-0.5 rounded bg-slate-100 text-slate-700">Reguler</span>
+        </div>
+        <div class="rounded-2xl border border-slate-200 overflow-hidden bg-white shadow-sm">
+          <div class="relative aspect-video bg-slate-100 overflow-hidden">
+            <img id="live-preview-img" src="https://images.unsplash.com/photo-1578575437130-527eed3abbec?auto=format&fit=crop&w=1200&q=80" alt="Live Preview" class="w-full h-full object-cover" onerror="this.src='https://placehold.co/800x450/0F172A/FFFFFF?text=Pratinjau+Foto'">
+            <span id="live-preview-cat" class="absolute top-3 left-3 bg-editorial-crimson text-white text-[10px] font-extrabold uppercase tracking-wider px-2.5 py-1 rounded">Balikpapan</span>
+          </div>
+          <div class="p-4 sm:p-5">
+            <div class="flex items-center gap-2 text-[11px] text-slate-500 mb-1.5"><span id="live-preview-loc" class="font-bold text-editorial-crimson">Balikpapan</span><span>•</span><span>Baru saja</span></div>
+            <h3 id="live-preview-title" class="font-serif font-bold text-lg text-editorial-slate leading-snug mb-2">Judul Berita Anda Akan Tampil Real-Time di Sini</h3>
+            <p id="live-preview-lead" class="text-xs text-slate-600 line-clamp-3 leading-relaxed mb-4">Teras berita yang Anda ketik akan langsung terlihat pada pratinjau kartu ini.</p>
+            <div class="pt-3 border-t border-slate-100 flex items-center justify-between text-[11px] text-slate-500"><span>Oleh: <strong id="live-preview-author" class="text-slate-800">Yun Darojatun</strong></span><span id="live-preview-time">1 mnt baca</span></div>
+          </div>
+        </div>
+        <div class="bg-slate-50 rounded-2xl p-4 border border-slate-200/80">
+          <p class="text-[10px] font-extrabold uppercase tracking-wider text-slate-400 mb-1.5">Pratinjau Paragraf Pembuka Artikel</p>
+          <p id="live-preview-excerpt" class="font-serif text-xs text-slate-700 leading-relaxed line-clamp-4 italic">Naskah berita lengkap yang Anda tulis akan tampil di sini...</p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div id="cms-panel-manage" class="hidden bg-white rounded-2xl sm:rounded-3xl border border-editorial-border shadow-sm overflow-hidden">
+    <div class="p-5 sm:p-6 border-b border-slate-200 flex flex-wrap items-center justify-between gap-3">
+      <div><h2 class="font-serif font-bold text-xl text-editorial-slate">Kelola Berita Tayang & Draf</h2><p class="text-xs text-slate-500">Atur Headline Utama, sunting naskah, atau hapus artikel.</p></div>
+      <button onclick="openCmsEditorNew()" class="bg-editorial-crimson hover:bg-editorial-crimsonHover text-white text-xs font-bold px-4 py-2.5 rounded-xl inline-flex items-center gap-1.5"><i data-lucide="plus" class="w-4 h-4"></i><span>Tambah Berita Baru</span></button>
+    </div>
+    <div class="overflow-x-auto">
+      <table class="w-full text-left border-collapse">
+        <thead><tr class="bg-slate-50 border-b border-slate-200 text-[11px] font-extrabold uppercase tracking-wider text-slate-500"><th class="py-3.5 px-5">Thumbnail & Judul</th><th class="py-3.5 px-4">Kanal</th><th class="py-3.5 px-4">Penempatan</th><th class="py-3.5 px-4">Penulis & Waktu</th><th class="py-3.5 px-5 text-right">Aksi</th></tr></thead>
+        <tbody id="cms-manage-tbody" class="divide-y divide-slate-100 text-sm"></tbody>
+      </table>
+    </div>
+  </div>
+
+  <div id="cms-panel-ads" class="hidden grid grid-cols-1 lg:grid-cols-12 gap-6">
+    <div class="lg:col-span-5 bg-white rounded-2xl sm:rounded-3xl border border-editorial-border p-5 sm:p-6 shadow-sm">
+      <h2 class="font-serif font-bold text-xl text-editorial-slate mb-1">Tambah / Ganti Iklan</h2>
+      <p id="ads-slot-info" class="text-xs font-bold text-emerald-700 mb-4"></p>
+      <div class="space-y-3 text-sm">
+        <div><label class="block text-xs font-extrabold uppercase tracking-wider text-slate-700 mb-1">Slot</label><select id="ad-slot" class="w-full px-3 py-2.5 rounded-xl border border-slate-300 font-semibold bg-white outline-none"></select></div>
+        <div><label class="block text-xs font-extrabold uppercase tracking-wider text-slate-700 mb-1">Judul Iklan *</label><input id="ad-title" type="text" class="w-full px-3 py-2.5 rounded-xl border border-slate-300 outline-none"></div>
+        <div><label class="block text-xs font-extrabold uppercase tracking-wider text-slate-700 mb-1">Nama Pengiklan</label><input id="ad-advertiser" type="text" class="w-full px-3 py-2.5 rounded-xl border border-slate-300 outline-none"></div>
+        <div><label class="block text-xs font-extrabold uppercase tracking-wider text-slate-700 mb-1">Foto Iklan *</label>
+          <input id="ad-file" type="file" accept="image/*" onchange="handleAdPhoto(event)" class="w-full text-xs">
+          <input id="ad-image" type="text" placeholder="atau tempel URL gambar / hasil unggah" class="w-full mt-2 px-3 py-2 rounded-xl border border-slate-300 text-xs outline-none"></div>
+        <div><label class="block text-xs font-extrabold uppercase tracking-wider text-slate-700 mb-1">Keterangan Lengkap</label><textarea id="ad-desc" rows="4" class="w-full px-3 py-2.5 rounded-xl border border-slate-300 outline-none"></textarea></div>
+        <div class="grid grid-cols-2 gap-3">
+          <div><label class="block text-xs font-extrabold uppercase tracking-wider text-slate-700 mb-1">No. WhatsApp</label><input id="ad-wa" type="text" placeholder="08123456789" class="w-full px-3 py-2.5 rounded-xl border border-slate-300 outline-none"></div>
+          <div><label class="block text-xs font-extrabold uppercase tracking-wider text-slate-700 mb-1">Tayang s/d</label><input id="ad-until" type="date" class="w-full px-3 py-2.5 rounded-xl border border-slate-300 outline-none"></div>
+        </div>
+        <div><label class="block text-xs font-extrabold uppercase tracking-wider text-slate-700 mb-1">Tautan Website</label><input id="ad-link" type="url" placeholder="https://..." class="w-full px-3 py-2.5 rounded-xl border border-slate-300 outline-none"></div>
+        <button onclick="saveAd()" class="w-full bg-editorial-crimson hover:bg-editorial-crimsonHover text-white text-xs font-bold px-4 py-3 rounded-xl inline-flex items-center justify-center gap-2"><i data-lucide="save" class="w-4 h-4"></i><span>Simpan Iklan</span></button>
+      </div>
+    </div>
+    <div class="lg:col-span-7 bg-white rounded-2xl sm:rounded-3xl border border-editorial-border p-5 sm:p-6 shadow-sm">
+      <h2 class="font-serif font-bold text-xl text-editorial-slate mb-1">Status Slot Iklan</h2>
+      <p id="ads-summary" class="text-xs text-slate-500 mb-4"></p>
+      <div id="ads-manage-list" class="space-y-3"></div>
+    </div>
+  </div>
+
+  <div id="cms-panel-settings" class="hidden grid grid-cols-1 md:grid-cols-2 gap-6">
+    <div class="bg-white rounded-2xl sm:rounded-3xl border border-editorial-border p-6 sm:p-8 shadow-sm space-y-4">
+      <div class="w-11 h-11 rounded-xl bg-blue-50 text-blue-800 flex items-center justify-center"><i data-lucide="download-cloud" class="w-6 h-6"></i></div>
+      <h2 class="font-serif font-bold text-xl text-editorial-slate">Ekspor & Impor Database Berita (JSON)</h2>
+      <p class="text-xs sm:text-sm text-slate-600 leading-relaxed">Berita tersimpan di server (Firebase) dan langsung tampil untuk semua pengunjung. Gunakan Ekspor JSON hanya untuk cadangan.</p>
+      <div class="pt-2 flex flex-wrap gap-3">
+        <button onclick="exportArticlesJson()" class="bg-editorial-slate hover:bg-slate-800 text-white text-xs font-bold px-4 py-3 rounded-xl inline-flex items-center gap-2 transition-colors"><i data-lucide="download" class="w-4 h-4"></i><span>Unduh Backup JSON</span></button>
+        <label class="bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-bold px-4 py-3 rounded-xl inline-flex items-center gap-2 cursor-pointer transition-colors"><i data-lucide="upload" class="w-4 h-4"></i><span>Impor File JSON</span><input type="file" accept=".json,application/json" onchange="importArticlesJson(event)" class="hidden"></label>
+      </div>
+    </div>
+    <div class="bg-white rounded-2xl sm:rounded-3xl border border-editorial-border p-6 sm:p-8 shadow-sm space-y-4">
+      <div class="w-11 h-11 rounded-xl bg-red-50 text-editorial-crimson flex items-center justify-center"><i data-lucide="rotate-ccw" class="w-6 h-6"></i></div>
+      <h2 class="font-serif font-bold text-xl text-editorial-slate">Setel Ulang Data Awal Portal</h2>
+      <p class="text-xs sm:text-sm text-slate-600 leading-relaxed">Mengembalikan seluruh artikel ke 8 berita kurasi awal DERUKALTIM-News.</p>
+      <div class="pt-2"><button onclick="restoreInitialArticles()" class="bg-red-50 hover:bg-red-100 text-editorial-crimson border border-red-200 text-xs font-bold px-4 py-3 rounded-xl inline-flex items-center gap-2 transition-colors"><i data-lucide="refresh-cw" class="w-4 h-4"></i><span>Reset ke Data Awal</span></button></div>
+    </div>
+  </div>
+</section>
+
+<!-- MODAL REDAKSI -->
+<div id="editorial-info-modal" class="hidden fixed inset-0 z-50 bg-slate-950/75 backdrop-blur-sm overflow-y-auto">
+  <div class="min-h-screen px-4 py-8 flex items-center justify-center">
+    <div class="bg-white w-full max-w-2xl rounded-3xl shadow-2xl border border-slate-200 p-6 sm:p-8 relative">
+      <div class="flex items-center justify-between pb-4 mb-5 border-b border-slate-200">
+        <div class="flex items-center gap-2.5"><span class="w-2 h-6 bg-editorial-crimson rounded-sm"></span><h2 class="font-serif font-bold text-xl text-editorial-slate">Susunan Redaksi & Pedoman Media Siber</h2></div>
+        <button onclick="closeEditorialInfoModal()" class="w-8 h-8 rounded-full bg-slate-100 hover:bg-red-100 hover:text-editorial-crimson flex items-center justify-center"><i data-lucide="x" class="w-4 h-4"></i></button>
+      </div>
+      <div class="space-y-4 text-xs sm:text-sm text-slate-700 leading-relaxed">
+        <div class="bg-slate-50 p-4 rounded-2xl border border-slate-200 space-y-1.5">
+          <p><strong class="text-editorial-slate">Penerbit:</strong> PT DERUKALTIM News Media</p>
+          <p><strong class="text-editorial-slate">Pemimpin Redaksi / Penanggung Jawab:</strong> Yun Darojatun</p>
+          <p><strong class="text-editorial-slate">Redaktur Pelaksana & Liputan Daerah:</strong> Heriyanto, Rizky Pratama, Siti Rahmawati</p>
+          <p><strong class="text-editorial-slate">Email Redaksi:</strong> uyundaro67@gmail.com</p>
+        </div>
+        <p><strong>Pedoman Media Siber:</strong> Kemerdekaan berpendapat, kemerdekaan berekspresi, dan kemerdekaan pers adalah hak asasi manusia yang dilindungi Pancasila, Undang-Undang Dasar 1945, dan Deklarasi Universal Hak Asasi Manusia PBB. Seluruh wartawan <strong>DERUKALTIM-News</strong> dibekali kartu pers resmi dan wajib menaati Kode Etik Jurnalistik Dewan Pers.</p>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL IKLAN -->
+<div id="ad-modal" class="hidden fixed inset-0 z-[80] bg-black/60 flex items-center justify-center p-4" onclick="closeAdModal()">
+  <div class="bg-white rounded-2xl shadow-2xl w-full max-w-lg max-h-[90vh] overflow-y-auto" onclick="event.stopPropagation()">
+    <div class="relative">
+      <img id="ad-modal-img" src="" alt="Iklan" class="w-full max-h-72 object-cover rounded-t-2xl bg-slate-100">
+      <button onclick="closeAdModal()" aria-label="Tutup" class="absolute top-3 right-3 w-8 h-8 rounded-full bg-black/60 hover:bg-black/80 text-white flex items-center justify-center"><i data-lucide="x" class="w-4 h-4"></i></button>
+      <span class="absolute top-3 left-3 bg-amber-400 text-slate-900 text-[10px] font-extrabold uppercase tracking-wider px-2 py-0.5 rounded">Iklan</span>
+    </div>
+    <div class="p-5 space-y-3">
+      <h3 id="ad-modal-title" class="font-serif font-bold text-xl text-editorial-slate"></h3>
+      <p id="ad-modal-advertiser" class="text-xs font-bold text-editorial-crimson"></p>
+      <p id="ad-modal-desc" class="text-sm text-slate-700 leading-relaxed whitespace-pre-line"></p>
+      <p id="ad-modal-until" class="text-[11px] text-slate-500"></p>
+      <div id="ad-modal-actions" class="flex flex-wrap gap-2 pt-1"></div>
+    </div>
+  </div>
+</div>
+
+<!-- FOOTER -->
+<footer class="bg-editorial-slate text-slate-300 border-t-4 border-editorial-crimson mt-14">
+  <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
+    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-12 gap-8 pb-10 border-b border-slate-800">
+      <div class="lg:col-span-5 space-y-3.5">
+        <div class="flex items-center gap-3">
+          <svg class="w-10 h-10 shrink-0" viewBox="0 0 120 120" role="img" aria-label="Logo DERUKALTIM-News"><defs><linearGradient id="lgf" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#B91C1C"/><stop offset="1" stop-color="#7F1D1D"/></linearGradient></defs><rect width="120" height="120" rx="34" fill="url(#lgf)"/><path d="M42 32H60A28 28 0 0 1 60 88H42Z" fill="none" stroke="#fff" stroke-width="13" stroke-linejoin="round"/><circle cx="63" cy="60" r="6.5" fill="#0F172A"/></svg>
+          <span class="font-sans font-extrabold text-2xl tracking-tighter text-white leading-none">DERUKALTIM</span>
+          <span class="bg-editorial-crimson text-white text-[10px] font-bold tracking-widest px-2.5 py-1 rounded-full leading-none">NEWS</span>
+        </div>
+        <p class="text-xs sm:text-sm text-slate-400 leading-relaxed">Jendela Informasi Kalimantan Timur & Nusantara. Menyajikan berita terverifikasi, mendalam, dan berimbang dari Balikpapan, Penajam Paser Utara, hingga kawasan penyangga IKN.</p>
+        <div class="text-xs text-slate-400 space-y-1 pt-1">
+          <p><strong class="text-slate-200">Kontak Redaksi:</strong> uyundaro67@gmail.com • <strong class="text-slate-200">Iklan & Kerja Sama:</strong> iklan@derukaltimnews.com</p>
+        </div>
+      </div>
+      <div class="lg:col-span-3">
+        <h3 class="font-serif font-bold text-white text-sm uppercase tracking-wider mb-4">Kanal Rubrik</h3>
+        <ul class="space-y-2 text-xs sm:text-sm text-slate-400">
+          <li><button onclick="selectCategoryTab('Balikpapan'); window.scrollTo(0,0)" class="hover:text-white transition-colors">Balikpapan</button></li>
+          <li><button onclick="selectCategoryTab('Penajam Paser Utara'); window.scrollTo(0,0)" class="hover:text-white transition-colors">Penajam Paser Utara</button></li>
+          <li><button onclick="selectCategoryTab('Paser'); window.scrollTo(0,0)" class="hover:text-white transition-colors">Paser</button></li>
+          <li><button onclick="selectCategoryTab('Kutai Kartanegara'); window.scrollTo(0,0)" class="hover:text-white transition-colors">Kutai Kartanegara</button></li>
+          <li><button onclick="selectCategoryTab('Samarinda'); window.scrollTo(0,0)" class="hover:text-white transition-colors">Samarinda</button></li>
+          <li><button onclick="selectCategoryTab('Bontang'); window.scrollTo(0,0)" class="hover:text-white transition-colors">Bontang</button></li>
+          <li><button onclick="selectCategoryTab('Tarakan'); window.scrollTo(0,0)" class="hover:text-white transition-colors">Tarakan</button></li>
+          <li><button onclick="selectCategoryTab('Banjarmasin'); window.scrollTo(0,0)" class="hover:text-white transition-colors">Banjarmasin</button></li>
+          <li><button onclick="selectCategoryTab('Banjarbaru'); window.scrollTo(0,0)" class="hover:text-white transition-colors">Banjarbaru</button></li>
+          <li><button onclick="selectCategoryTab('Palangka Raya'); window.scrollTo(0,0)" class="hover:text-white transition-colors">Palangka Raya</button></li>
+          <li><button onclick="selectCategoryTab('Pontianak'); window.scrollTo(0,0)" class="hover:text-white transition-colors">Pontianak</button></li>
+          <li><button onclick="selectCategoryTab('Singkawang'); window.scrollTo(0,0)" class="hover:text-white transition-colors">Singkawang</button></li>
+          <li><button onclick="selectCategoryTab('Ekonomi & UMKM'); window.scrollTo(0,0)" class="hover:text-white transition-colors">Ekonomi & UMKM</button></li>
+          <li><button onclick="selectCategoryTab('Hukum & Kriminal'); window.scrollTo(0,0)" class="hover:text-white transition-colors">Hukum & Kriminal</button></li>
+          <li><button onclick="selectCategoryTab('Humaniora & Feature'); window.scrollTo(0,0)" class="hover:text-white transition-colors">Humaniora & Feature</button></li>
+          <li><button onclick="selectCategoryTab('Opini'); window.scrollTo(0,0)" class="hover:text-white transition-colors">Opini</button></li>
+        </ul>
+      </div>
+      <div class="lg:col-span-4 space-y-3.5">
+        <h3 class="font-serif font-bold text-white text-sm uppercase tracking-wider mb-2">Standar Jurnalistik & Redaksi</h3>
+        <ul class="space-y-2 text-xs sm:text-sm text-slate-400">
+          <li><button onclick="openEditorialInfoModal()" class="hover:text-white transition-colors">Susunan Redaksi DERUKALTIM-News</button></li>
+          <li><button onclick="openEditorialInfoModal()" class="hover:text-white transition-colors">Pedoman Media Siber</button></li>
+          <li><button onclick="openEditorialInfoModal()" class="hover:text-white transition-colors">Kode Etik Jurnalistik & Hak Jawab</button></li>
+        </ul>
+      </div>
+    </div>
+    <div class="pt-6 flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-slate-500">
+      <p>&copy; 2026 PT DERUKALTIM News Media (DERUKALTIM-News). Hak Cipta Dilindungi Undang-Undang.</p>
+      <p>Edisi Balikpapan & Penajam Paser Utara</p>
+    </div>
+  </div>
+</footer>
+
+<script>
+// ====== ISI DARI FIREBASE CONSOLE (Project settings > Your apps > Web) ======
+const FIREBASE_CONFIG = {
+  apiKey: "AIzaSyB_-vAUb19PikTStRV7rcFElXaXY1xfZTg",
+  authDomain: "nusantara-news-project.firebaseapp.com",
+  projectId: "nusantara-news-project",
+  storageBucket: "nusantara-news-project.firebasestorage.app",
+  messagingSenderId: "806633673667",
+  appId: "1:806633673667:web:9f86720048c5a9bbaca376"
+};
+const DEV_EMAIL = "uyundaro67@gmail.com";
+// Batas ukuran file foto saat upload (MB). Ubah angka ini jika ingin batas lain.
+const MAX_PHOTO_MB = 2;
+// Batas ukuran foto setelah dikompres (karakter), agar aman di bawah batas 1 MB per dokumen Firestore.
+const MAX_DATAURL_CHARS = 700000;
+const DEFAULT_REDAKSI_NAME = "DERUKALTIM-News";
+const DEFAULT_REDAKSI_ADDRESS = "Jl. Marsma R. Iswahyudi, Sepinggan, Balikpapan Selatan, Kota Balikpapan, Kalimantan Timur";
+let fbAuth = null, fbDb = null, remoteIds = new Set();
+const FB_READY = FIREBASE_CONFIG.apiKey !== "ISI_API_KEY";
+
+const RUBRIK_LIST = ["Utama","Balikpapan","Penajam Paser Utara","Paser","Kutai Kartanegara","Samarinda","Bontang","Tarakan","Banjarmasin","Banjarbaru","Palangka Raya","Pontianak","Singkawang","Ekonomi & UMKM","Hukum & Kriminal","Humaniora & Feature","Opini"];
+const GALLERY_PRESETS = {
+  pelabuhan: "https://images.unsplash.com/photo-1578575437130-527eed3abbec?auto=format&fit=crop&w=1200&q=80",
+  umkm: "https://images.unsplash.com/photo-1605000797499-95a51c5269ae?auto=format&fit=crop&w=1200&q=80",
+  infrastruktur: "https://images.unsplash.com/photo-1541888946425-d81bb19240f5?auto=format&fit=crop&w=1200&q=80",
+  pesisir: "https://images.unsplash.com/photo-1507525428034-b723cf961d3e?auto=format&fit=crop&w=1200&q=80"
+};
+
+const DEFAULT_ARTICLES = [
+{
+ id:"nn-2026-01", title:"Simpul Logistik Balikpapan Diperkuat, Pelabuhan Semayang dan Bandara SAMS Sepinggan Terapkan Pola Operasi 24 Jam",
+ lead:"Otoritas transportasi dan kepelabuhanan di Kota Balikpapan menyiagakan skema distribusi terpadu guna memperlancar arus komoditas pangan serta logistik pembangunan menuju kawasan penyangga Ibu Kota Nusantara.",
+ category:"Balikpapan", placement:"headline", status:"published", views:6420, author:"Yun Darojatun", editor:"Redaksi DERUKALTIM-News", location:"Balikpapan",
+ publishedAt:"Minggu, 29 Nov 2026 • 14:15 WITA", imageUrl:GALLERY_PRESETS.pelabuhan,
+ caption:"Aktivitas bongkar muat peti kemas di kawasan pelabuhan utama Kota Balikpapan yang menjadi gerbang logistik Kalimantan Timur. (Foto: Dok. DERUKALTIM-News)",
+ tags:["Balikpapan","Pelabuhan Semayang","Bandara Sepinggan","Logistik Kaltim","IKN"],
+ content:`BALIKPAPAN, DERUKALTIM-News — Pemerintah Kota Balikpapan bersama otoritas kepelabuhanan dan pengelola Bandar Udara Internasional Sultan Aji Muhammad Sulaiman (SAMS) Sepinggan resmi menerapkan pola operasi terpadu guna mengantisipasi lonjakan arus logistik akhir tahun 2026.
+
+Langkah strategis ini dilakukan menyusul peningkatan volume pengiriman bahan pokok, peralatan industri, serta pergerakan pelaku usaha yang melintasi pintu gerbang utama Kalimantan Timur tersebut dalam beberapa pekan terakhir.
+
+<h2>Pengaturan Koridor Angkutan Berat</h2>
+
+Dalam rapat koordinasi lintas instansi di Balikpapan Selatan, disepakati pengaturan jadwal melintas kendaraan angkutan kontainer pada malam hari agar tidak menimbulkan kepadatan di jalur protokol kota.
+
+<blockquote>“Balikpapan memikul peran vital sebagai beranda logistik Kalimantan Timur. Kelancaran distribusi dari pelabuhan dan bandara menuju koridor Tol Balsam hingga Penajam Paser Utara menjadi prioritas utama,” ujar perwakilan Dinas Perhubungan dalam keterangan resminya.</blockquote>
+
+Selain rekayasa lalu lintas, pusat pemantauan arus barang berbasis digital juga dioperasikan untuk memantau antrean bongkar muat secara real-time di kawasan Kariangau maupun Sepinggan.`
+},
+{
+ id:"nn-2026-02", title:"Giat Rumah Batik Sekar Buen di Bangun Mulya Waru, Merawat Motif Pesisir Penajam Tembus Pasar Nasional",
+ lead:"Berawal dari semangat pemberdayaan warga desa di Kecamatan Waru, Penajam Paser Utara, perajin Batik Sekar Buen konsisten mengangkat motif flora khas daerah ke pameran wastra nusantara.",
+ category:"Ekonomi & UMKM", placement:"pilihan", status:"published", views:5180, author:"Yun Darojatun", editor:"Redaksi DERUKALTIM-News", location:"Waru, Penajam Paser Utara",
+ publishedAt:"Minggu, 29 Nov 2026 • 12:30 WITA", imageUrl:GALLERY_PRESETS.umkm,
+ caption:"Proses pencantingan kain batik motif khas Penajam Paser Utara yang dikerjakan perajin UMKM Batik Sekar Buen di Desa Bangun Mulya, Waru. (Foto: Dok. DERUKALTIM-News)",
+ tags:["Batik Sekar Buen","Penajam Paser Utara","Waru","UMKM Kaltim","Ekonomi Kreatif"],
+ content:`WARU, DERUKALTIM-News — Aroma malam yang dipanaskan di atas kompor kecil menyambut setiap tamu yang berkunjung ke rumah produksi Batik Sekar Buen di Desa Bangun Mulya, Kecamatan Waru, Kabupaten Penajam Paser Utara (PPU).
+
+Di ruang kerja yang tertata rapi itu, para perajin perempuan tampak tekun menggoreskan canting di atas lembaran kain mori, melahirkan motif-motif autentik yang terinspirasi dari kekayaan hayati Benuo Taka, mulai dari tanaman buen, rusa sambar, hingga corak ukiran pesisir.
+
+<h2>Identitas Budaya dari Desa untuk Nusantara</h2>
+
+Kehadiran Batik Sekar Buen tidak sekadar menggerakkan ekonomi rumah tangga warga Desa Bangun Mulya, melainkan juga menjadi ruang regenerasi keterampilan membatik tulis dan cap bagi generasi muda setempat.
+
+<blockquote>“Setiap helai batik yang kami hasilkan membawa cerita tentang tanah Penajam Paser Utara. Kami ingin para tamu yang datang ke Kalimantan Timur membawa pulang karya asli tangan warga desa,” tutur koordinator perajin Batik Sekar Buen.</blockquote>
+
+Dengan penguatan kemasan modern dan pemasaran digital, produk kain maupun busana siap pakai dari Bangun Mulya kini mulai dipesan oleh instansi daerah, perhotelan di Balikpapan, hingga kolektor wastra dari luar pulau.`
+},
+{
+ id:"nn-2026-03", title:"Pemkab Penajam Paser Utara Perluas Layanan Administrasi Digital Terpadu hingga Tingkat Desa",
+ lead:"Transformasi layanan kependudukan dan perizinan usaha mikro berbasis daring mulai beroperasi penuh di empat kecamatan guna memangkas waktu pengurusan dokumen warga.",
+ category:"Penajam Paser Utara", placement:"pilihan", status:"published", views:4390, author:"Heriyanto", editor:"Yun Darojatun", location:"Penajam, PPU",
+ publishedAt:"Minggu, 29 Nov 2026 • 10:45 WITA", imageUrl:GALLERY_PRESETS.infrastruktur,
+ caption:"Pengembangan infrastruktur konektivitas dan pusat layanan publik modern di wilayah Kabupaten Penajam Paser Utara. (Foto: Dok. DERUKALTIM-News)",
+ tags:["Penajam Paser Utara","Pelayanan Publik","Digitalisasi Desa","Benuo Taka"],
+ content:`PENAJAM, DERUKALTIM-News — Pemerintah Kabupaten Penajam Paser Utara (PPU) mempercepat integrasi sistem pelayanan administrasi publik berbasis elektronik di seluruh kantor desa dan kelurahan pada Kecamatan Penajam, Waru, Babulu, dan Sepaku.
+
+Melalui sistem terpadu ini, warga tidak lagi harus menempuh jarak jauh menuju pusat pemerintahan kabupaten hanya untuk mengurus surat keterangan usaha maupun pembaruan data administrasi kependudukan.
+
+<h2>Pendampingan Operator di Setiap Desa</h2>
+
+Dinas Komunikasi dan Informatika PPU telah menugaskan pendamping teknis guna memastikan stabilitas jaringan serta kesiapan operator desa dalam melayani masyarakat setiap hari kerja.`
+},
+{
+ id:"nn-2026-04", title:"Senja di Pesisir Manggar: Menjaga Denyut Tradisi Nelayan di Tengah Laju Modernisasi Kota Balikpapan",
+ lead:"Di balik pertumbuhan gedung bertingkat dan jalan bebas hambatan, perkampungan pesisir Manggar tetap merawat tradisi melaut dan solidaritas sosial antarwarga.",
+ category:"Humaniora & Feature", placement:"pilihan", status:"published", views:3870, author:"Siti Rahmawati", editor:"Yun Darojatun", location:"Manggar, Balikpapan Timur",
+ publishedAt:"Minggu, 29 Nov 2026 • 09:10 WITA", imageUrl:GALLERY_PRESETS.pesisir,
+ caption:"Suasana senja di pesisir pantai timur Balikpapan yang menjadi ruang hidup komunitas nelayan tradisional Manggar. (Foto: Dok. DERUKALTIM-News)",
+ tags:["Humaniora","Balikpapan Timur","Nelayan Manggar","Feature Kaltim"],
+ content:`BALIKPAPAN TIMUR, DERUKALTIM-News — Cahaya jingga matahari perlahan turun menyentuh garis cakrawala Selat Makassar. Di muara Sungai Manggar, puluhan perahu kayu bermotor tempel bersandar berjajar, menanti waktu pasang untuk kembali melaut.
+
+Bagi Daeng Mansyur (54), laut bukan sekadar sumber penghidupan keluarga, melainkan ruang ingatan yang merawat kebersamaan warga pesisir selama puluhan tahun.
+
+<blockquote>“Kota boleh terus bertumbuh modern dengan gedung-gedung tinggi, tetapi laut selalu mengajarkan kami untuk membaca alam dengan sabar dan saling menjaga sesama tetangga,” ungkapnya sembari merapikan jaring ikan.</blockquote>
+
+Kisah dari pesisir Manggar menjadi potret harmonis bagaimana masyarakat lokal tetap teguh memegang kearifan budaya di tengah dinamika pembangunan Kalimantan Timur.`
+},
+{
+ id:"nn-2026-05", title:"Polresta Balikpapan Intensifkan Patroli Siber dan Edukasi Pencegahan Penipuan Digital Jelang Akhir Tahun",
+ lead:"Kepolisian mengimbau warga mewaspadai modus pengiriman tautan undangan palsu serta penawaran paket perjalanan murah yang beredar melalui aplikasi pesan singkat.",
+ category:"Hukum & Kriminal", placement:"breaking", status:"published", views:3420, author:"Rizky Pratama", editor:"Yun Darojatun", location:"Balikpapan",
+ publishedAt:"Sabtu, 28 Nov 2026 • 19:30 WITA", imageUrl:"https://images.unsplash.com/photo-1563986768609-322da13575f3?auto=format&fit=crop&w=1200&q=80",
+ caption:"Ilustrasi pengawasan keamanan siber dan perlindungan transaksi digital bagi masyarakat. (Foto: Dok. DERUKALTIM-News)",
+ tags:["Hukum & Kriminal","Polresta Balikpapan","Keamanan Siber","Kamtibmas"],
+ content:`BALIKPAPAN, DERUKALTIM-News — Satuan Reserse Kriminal bersama tim patroli siber Polresta Balikpapan meningkatkan langkah pencegahan kejahatan penipuan daring menjelang momentum libur akhir tahun 2026.
+
+Kepolisian mencatat pola kejahatan rekayasa sosial (social engineering) kerap memanfaatkan tautan palsu maupun berkas aplikasi berbahaya yang dikirimkan secara acak kepada masyarakat.
+
+Warga diingatkan agar selalu memverifikasi sumber informasi resmi dan segera menghubungi layanan darurat 110 apabila menemukan indikasi tindak pidana di lingkungan sekitar.`
+},
+{
+ id:"nn-2026-06", title:"Menakar Peluang Ekonomi Kreatif Pemuda Lokal di Kawasan Penyangga Nusantara",
+ lead:"Pertumbuhan ekosistem digital dan pariwisata edukasi membuka ruang kolaborasi baru bagi komunitas kreatif di Balikpapan dan Penajam Paser Utara.",
+ category:"Opini", placement:"reguler", status:"published", views:2650, author:"Yun Darojatun", editor:"Redaksi DERUKALTIM-News", location:"Balikpapan",
+ publishedAt:"Sabtu, 28 Nov 2026 • 16:00 WITA", imageUrl:"https://images.unsplash.com/photo-1522202176988-66273c2fd55f?auto=format&fit=crop&w=1200&q=80",
+ caption:"Kolaborasi generasi muda dalam mengembangkan ekosistem ekonomi kreatif dan literasi digital daerah. (Foto: Dok. DERUKALTIM-News)",
+ tags:["Opini","Ekonomi Kreatif","Pemuda Kaltim","Nusantara"],
+ content:`BALIKPAPAN, DERUKALTIM-News — Transformasi Kalimantan Timur sebagai episentrum baru pembangunan nasional menghadirkan peluang sekaligus tantangan strategis bagi sumber daya manusia lokal.
+
+Generasi muda di Balikpapan, Penajam Paser Utara, dan kabupaten/kota sekitarnya tidak cukup hanya menjadi penonton dari derasnya arus investasi, melainkan harus tampil sebagai pelaku utama di sektor ekonomi kreatif, pariwisata berbasis budaya, dan layanan digital.
+
+<h2>Sinergi Komunitas dan Pelaku UMKM</h2>
+
+Penguatan jejaring antar-komunitas kreatif dengan pelaku UMKM desa—seperti perajin wastra, kuliner lokal, dan pengelola ekowisata—akan menciptakan nilai tambah ekonomi yang berkelanjutan bagi daerah.`
+},
+{
+ id:"nn-2026-07", title:"Ekowisata Mangrove Graha Indah Jadi Laboratorium Alam Favorit Pelajar Balikpapan",
+ lead:"Kawasan konservasi bakau di Balikpapan Utara terus dikembangkan sebagai ruang edukasi lingkungan sekaligus benteng alami pencegah abrasi pesisir Teluk Balikpapan.",
+ category:"Humaniora & Feature", placement:"reguler", status:"published", views:2290, author:"Siti Rahmawati", editor:"Yun Darojatun", location:"Balikpapan Utara",
+ publishedAt:"Sabtu, 28 Nov 2026 • 11:20 WITA", imageUrl:"https://images.unsplash.com/photo-1518531933037-91b2f5f229cc?auto=format&fit=crop&w=1200&q=80",
+ caption:"Jembatan kayu pemantauan ekosistem mangrove di kawasan pesisir Teluk Balikpapan. (Foto: Dok. DERUKALTIM-News)",
+ tags:["Lingkungan","Mangrove Balikpapan","Ekowisata","Teluk Balikpapan"],
+ content:`BALIKPAPAN UTARA, DERUKALTIM-News — Rimbunnya hutan bakau di kawasan Mangrove Center Graha Indah menjadi destinasi pembelajaran luar ruang yang diminati pelajar dan komunitas pecinta alam di Kota Balikpapan.
+
+Melalui jalur titian kayu ulin, pengunjung dapat mengamati langsung keanekaragaman hayati pesisir, termasuk satwa endemik bekantan yang kerap beraktivitas di tajuk pohon bakau pada pagi dan sore hari.`
+},
+{
+ id:"nn-2026-08", title:"Sentra Perikanan Pesisir Babulu PPU Tingkatkan Kapasitas Pengolahan Hasil Laut Bernilai Tambah",
+ lead:"Kelompok pengolah hasil perikanan di Kecamatan Babulu mulai mengadopsi teknologi pengemasan vakum guna memperluas jangkauan distribusi ke pasar regional Kaltim.",
+ category:"Ekonomi & UMKM", placement:"breaking", status:"published", views:2110, author:"Heriyanto", editor:"Yun Darojatun", location:"Babulu, PPU",
+ publishedAt:"Jumat, 27 Nov 2026 • 15:50 WITA", imageUrl:"https://images.unsplash.com/photo-1534951009808-766178b47a4f?auto=format&fit=crop&w=1200&q=80",
+ caption:"Pengembangan sentra pengolahan komoditas pangan dan hasil perikanan UMKM di Penajam Paser Utara. (Foto: Dok. DERUKALTIM-News)",
+ tags:["Babulu","Penajam Paser Utara","Perikanan","UMKM Kaltim"],
+ content:`BABULU, DERUKALTIM-News — Pelaku usaha mikro sektor perikanan di Kecamatan Babulu, Kabupaten Penajam Paser Utara, terus meningkatkan mutu pengolahan hasil tangkapan laut menjadi produk pangan siap saji berdaya simpan tinggi.
+
+Dukungan peralatan pengemasan higienis serta pendampingan perizinan edar membuat produk olahan ikan asal Babulu semakin diminati jaringan ritel modern di Balikpapan dan Samarinda.`
+}
+];
+
+const DB_KEY = "derukaltimnews_db_v1";
+let articles = [], activeCategory = "Utama", searchKeyword = "", visibleFeedCount = 5;
+let currentOpenedArticleId = null, readerFontSizePx = 17, readerDropCapEnabled = true, isDeveloper = false;
+
+document.addEventListener("DOMContentLoaded", () => {
+  initDatabase(); setPhotoLimitLabel(); startRealtimeClock(); renderCategoryTabs(); renderPortalView(); renderCmsManageTable(); renderAds(); onEditorInput(); updateDevUI(); lucide.createIcons();
+});
+
+// ---------- DEVELOPER ACCESS ----------
+function updateDevUI() {
+  if (typeof renderAds === "function") renderAds();
+  document.body.classList.toggle("is-dev", isDeveloper);
+  const lbl = document.getElementById("toggle-workspace-label");
+  const cmsHidden = document.getElementById("cms-workspace-view").classList.contains("hidden");
+  lbl.textContent = !isDeveloper ? "Login Developer" : (cmsHidden ? "+ Upload Berita (Dapur Developer)" : "← Kembali ke Portal Berita");
+}
+function requireDev() { if (isDeveloper) return true; devLogin(); return false; }
+async function devLogin() {
+  if (!FB_READY) { showToast("Firebase belum dikonfigurasi (lihat FIREBASE_CONFIG).", "error"); return; }
+  try {
+    const res = await fbAuth.signInWithPopup(new firebase.auth.GoogleAuthProvider());
+    if ((res.user.email || "").toLowerCase() !== DEV_EMAIL) { await fbAuth.signOut(); showToast("Akun ini bukan developer.", "error"); }
+  } catch (e) { showToast("Login dibatalkan atau gagal.", "error"); }
+}
+function devLogout() { if (fbAuth) fbAuth.signOut(); switchWorkspaceMode("portal"); }
+
+// ---------- DATABASE ----------
+function initDatabase() {
+  articles = JSON.parse(JSON.stringify(DEFAULT_ARTICLES));
+  if (!FB_READY) return;
+  firebase.initializeApp(FIREBASE_CONFIG);
+  fbAuth = firebase.auth(); fbDb = firebase.firestore();
+  // Login tersimpan otomatis di browser (tidak logout walau tutup/buka web)
+  fbAuth.onAuthStateChanged(u => {
+    isDeveloper = !!u && (u.email || "").toLowerCase() === DEV_EMAIL;
+    updateDevUI();
+    if (u && !isDeveloper) fbAuth.signOut();
+  });
+  // Semua pengunjung membaca berita dari cloud secara langsung
+  fbDb.collection("articles").onSnapshot(snap => {
+    remoteIds = new Set(snap.docs.map(d => d.id));
+    if (!snap.empty) {
+      articles = snap.docs.map(d => d.data()).sort((a, b) => (a._order || 0) - (b._order || 0));
+    }
+    renderPortalView(); renderCmsManageTable();
+    if (!window._deepLinkDone) {
+      const bid = new URLSearchParams(location.search).get("berita");
+      if (!bid) window._deepLinkDone = true;
+      else if (articles.some(a => a.id === bid)) { window._deepLinkDone = true; openArticleOverlay(bid); }
+    }
+  }, err => console.error("Firestore:", err));
+  initAds();
+}
+async function persistDatabase() {
+  if (!isDeveloper || !fbDb) return;
+  try {
+    const tooBig = articles.find(a => JSON.stringify(a).length > 900000);
+    if (tooBig) { showToast(`Berita "${(tooBig.title || "").slice(0, 40)}" terlalu besar (fotonya). Pakai foto lebih kecil.`, "error"); return; }
+    const batch = fbDb.batch(), ids = new Set();
+    articles.forEach((a, i) => { ids.add(a.id); batch.set(fbDb.collection("articles").doc(a.id), { ...a, _order: i }); });
+    remoteIds.forEach(id => { if (!ids.has(id)) batch.delete(fbDb.collection("articles").doc(id)); });
+    await batch.commit();
+  } catch (e) {
+    console.error("Simpan Firestore:", e);
+    const c = e && e.code || "", m = (e && e.message || "").toLowerCase();
+    let pesan = `Gagal menyimpan ke server (${c || "error"}).`;
+    if (c === "permission-denied") pesan = "Ditolak aturan Firestore (Rules). Pastikan sudah login developer dan Rules mengizinkan tulis.";
+    else if (c === "not-found" || m.includes("database") && m.includes("not exist")) pesan = "Database Firestore belum dibuat di Firebase Console (atau projectId salah).";
+    else if (c === "invalid-argument" || c === "resource-exhausted" || m.includes("size") || m.includes("bytes")) pesan = "Data terlalu besar (kemungkinan foto). Pakai foto lebih kecil.";
+    else if (c === "unavailable" || c === "deadline-exceeded") pesan = "Koneksi ke server Firebase bermasalah. Coba lagi.";
+    showToast(pesan, "error");
+  }
+}
+function startRealtimeClock() {
+  const el = document.getElementById("header-clock");
+  const u = () => { const n = new Date(), p = v => String(v).padStart(2,"0"); el.textContent = `${p(n.getHours())}:${p(n.getMinutes())}:${p(n.getSeconds())} WITA`; };
+  u(); setInterval(u, 1000);
+}
+
+// ---------- WORKSPACE ----------
+function switchWorkspaceMode(target) {
+  if (target === "cms" && !requireDev()) return;
+  const portalEl = document.getElementById("portal-reader-view"), cmsEl = document.getElementById("cms-workspace-view");
+  if (target === "cms") { portalEl.classList.add("hidden"); cmsEl.classList.remove("hidden"); renderCmsManageTable(); }
+  else { cmsEl.classList.add("hidden"); portalEl.classList.remove("hidden"); renderPortalView(); }
+  updateDevUI();
+  window.scrollTo({ top: 0, behavior: "smooth" }); lucide.createIcons();
+}
+function toggleWorkspace() {
+  const hidden = document.getElementById("cms-workspace-view").classList.contains("hidden");
+  switchWorkspaceMode(hidden ? "cms" : "portal");
+}
+function openCmsEditorNew() { if (!requireDev()) return; resetEditorForm(); switchWorkspaceMode("cms"); switchCmsTab("editor"); }
+function switchCmsTab(tabName) {
+  ["editor","manage","settings","ads"].forEach(t => {
+    const btn = document.getElementById(`cms-tab-btn-${t}`), panel = document.getElementById(`cms-panel-${t}`);
+    if (t === tabName) { btn.classList.add("bg-editorial-slate","text-white"); btn.classList.remove("text-slate-600","hover:bg-slate-100"); panel.classList.remove("hidden"); }
+    else { btn.classList.remove("bg-editorial-slate","text-white"); btn.classList.add("text-slate-600","hover:bg-slate-100"); panel.classList.add("hidden"); }
+  });
+  if (tabName === "manage") renderCmsManageTable();
+  if (tabName === "ads") renderCmsAds();
+  lucide.createIcons();
+}
+
+// ---------- NAVIGASI ----------
+function renderCategoryTabs() {
+  document.getElementById("category-tabs").innerHTML = RUBRIK_LIST.map(r => `
+    <button onclick="selectCategoryTab('${r}')" class="px-3.5 py-1.5 rounded-lg whitespace-nowrap transition-all ${activeCategory === r ? "bg-editorial-crimson text-white shadow-sm" : "text-slate-700 hover:text-editorial-crimson hover:bg-slate-100"}">${r}</button>`).join("");
+  document.getElementById("rubrik-picker-label").textContent = activeCategory === "Utama" ? "Pilih Kanal" : activeCategory;
+  const on = document.querySelector("#category-tabs .bg-editorial-crimson"); if (on) on.scrollIntoView({ inline: "center", block: "nearest" });
+}
+const RUBRIK_TOPIK = ["Ekonomi & UMKM","Hukum & Kriminal","Humaniora & Feature","Opini"];
+function rubrikMatches() {
+  const q = (document.getElementById("rubrik-picker-search").value || "").trim().toLowerCase();
+  return RUBRIK_LIST.filter(r => !q || r.toLowerCase().includes(q));
+}
+function renderRubrikPicker() {
+  const m = rubrikMatches(), box = document.getElementById("rubrik-picker-list");
+  const grp = (t, arr) => arr.length ? `<div class="px-2 pt-2 pb-1 text-[10px] font-extrabold uppercase tracking-wider text-slate-400">${t}</div>` + arr.map(r => `<button onclick="selectCategoryTab('${r}')" class="w-full text-left px-3 py-2 rounded-lg text-sm font-semibold ${activeCategory === r ? "bg-editorial-crimson text-white" : "text-slate-700 hover:bg-slate-100"}">${r}</button>`).join("") : "";
+  const html = grp("Beranda", m.filter(r => r === "Utama")) + grp("Kota & Daerah", m.filter(r => r !== "Utama" && !RUBRIK_TOPIK.includes(r))) + grp("Topik", m.filter(r => RUBRIK_TOPIK.includes(r)));
+  box.innerHTML = html || '<p class="px-3 py-4 text-sm text-slate-500">Kanal tidak ditemukan.</p>';
+}
+function pickFirstRubrik() { const m = rubrikMatches(); if (m.length) selectCategoryTab(m[0]); }
+function toggleRubrikPicker(e) {
+  if (e) e.stopPropagation();
+  const p = document.getElementById("rubrik-picker");
+  p.classList.toggle("hidden");
+  if (!p.classList.contains("hidden")) { const i = document.getElementById("rubrik-picker-search"); i.value = ""; renderRubrikPicker(); i.focus(); }
+}
+function closeRubrikPicker() { const p = document.getElementById("rubrik-picker"); if (p) p.classList.add("hidden"); }
+document.addEventListener("click", closeRubrikPicker);
+document.addEventListener("keydown", e => { if (e.key === "Escape") closeRubrikPicker(); });
+function selectCategoryTab(r) { closeRubrikPicker(); activeCategory = r; visibleFeedCount = 6; switchWorkspaceMode("portal"); renderCategoryTabs(); renderPortalView(); }
+function goHome(e) { if (e) e.preventDefault(); resetAllFilters(); switchWorkspaceMode("portal"); }
+function handleSearchInput(val) {
+  searchKeyword = val.trim().toLowerCase();
+  document.getElementById("search-clear-btn").classList.toggle("hidden", !searchKeyword);
+  if (!document.getElementById("portal-reader-view").classList.contains("hidden")) renderPortalView();
+}
+function clearSearchInput() { document.getElementById("global-search-input").value = ""; handleSearchInput(""); }
+function resetAllFilters() { activeCategory = "Utama"; visibleFeedCount = 5; clearSearchInput(); renderCategoryTabs(); renderPortalView(); }
+
+// ---------- RENDER PORTAL ----------
+function getPublishedArticles() { return articles.filter(a => a.status !== "draft"); }
+function renderBreakingTicker() {
+  const pub = getPublishedArticles();
+  let items = pub.filter(a => a.placement === "breaking" || a.placement === "headline");
+  if (!items.length) items = pub.slice(0, 3);
+  document.getElementById("breaking-ticker-track").innerHTML = [...items, ...items].map(i => `
+    <button onclick="openArticleOverlay('${i.id}')" class="inline-flex items-center gap-2 hover:text-amber-300 transition-colors text-left">
+      <span class="text-red-400 font-bold">▪</span><span class="font-bold text-amber-300">[${escapeHtml(i.category)}]</span><span>${escapeHtml(i.title)}</span></button>`).join("");
+}
+function renderPortalView() {
+  renderBreakingTicker();
+  const pub = getPublishedArticles(), isFiltered = activeCategory !== "Utama" || searchKeyword !== "";
+  const banner = document.getElementById("active-filter-banner"), hero = document.getElementById("editorial-hero-section");
+  if (isFiltered) {
+    banner.classList.remove("hidden"); hero.classList.add("hidden");
+    let h = activeCategory === "Utama" ? "Hasil Pencarian" : `Kanal ${activeCategory}`;
+    if (searchKeyword) h += ` — "${searchKeyword}"`;
+    document.getElementById("active-filter-heading").textContent = h;
+    document.getElementById("chronological-feed-title").textContent = h;
+  } else {
+    banner.classList.add("hidden"); hero.classList.remove("hidden");
+    document.getElementById("chronological-feed-title").textContent = "Berita Terbaru";
+    renderHeroAndSubHeadlines(pub); renderMostReadWidget(pub); renderUmkmSpotlightWidget(pub);
+  }
+  renderOpinionSidebar(pub); renderChronologicalFeed(pub, isFiltered); lucide.createIcons();
+}
+function renderHeroAndSubHeadlines(pub) {
+  const main = pub.find(a => a.placement === "headline") || pub[0];
+  if (!main) return;
+  document.getElementById("hero-lead-slot").innerHTML = `
+  <article onclick="openArticleOverlay('${main.id}')" class="group cursor-pointer bg-white rounded-2xl border border-editorial-border overflow-hidden shadow-sm hover:shadow-md transition-all">
+    <div class="relative aspect-video w-full bg-slate-900 overflow-hidden">
+      <img src="${main.imageUrl}" alt="${escapeHtml(main.title)}" onerror="this.src='https://placehold.co/1200x675/0F172A/FFFFFF?text=DERUKALTIM-News'" class="w-full h-full object-cover group-hover:scale-[1.03] transition-transform duration-500">
+      <div class="absolute inset-0 bg-gradient-to-t from-slate-950/75 via-transparent to-transparent"></div>
+      <div class="absolute top-3.5 left-3.5 flex items-center gap-2">
+        <span class="bg-editorial-crimson text-white text-[11px] font-extrabold uppercase tracking-wider px-2.5 py-1 rounded shadow">Headline Utama</span>
+        <span class="bg-editorial-slate/90 text-white text-[11px] font-bold px-2.5 py-1 rounded">${escapeHtml(main.category)}</span>
+      </div>
+      <div class="absolute bottom-3.5 left-4 right-4 flex items-center justify-between text-xs text-slate-200">
+        <span class="inline-flex items-center gap-1 font-semibold"><i data-lucide="map-pin" class="w-3.5 h-3.5 text-red-400"></i>${escapeHtml(main.location)}</span>
+        <span>${calcReadingMinutes(main.content)} mnt baca</span>
+      </div>
+    </div>
+    <div class="p-5 sm:p-7">
+      <h1 class="font-serif font-black text-xl sm:text-3xl text-editorial-slate group-hover:text-editorial-crimson transition-colors leading-snug mb-2.5">${escapeHtml(main.title)}</h1>
+      <p class="text-slate-600 text-sm leading-relaxed line-clamp-2 mb-4">${escapeHtml(main.lead)}</p>
+      <div class="pt-3.5 border-t border-slate-100 flex flex-wrap items-center justify-between gap-2 text-xs text-slate-500">
+        <span>Oleh <strong class="text-slate-800">${escapeHtml(main.author)}</strong> • Redaktur: ${escapeHtml(main.editor || "Redaksi")}</span><span>${escapeHtml(main.publishedAt)}</span>
+      </div>
+    </div>
+  </article>`;
+  let subs = pub.filter(a => a.id !== main.id && a.placement === "pilihan");
+  if (subs.length < 3) subs = [...subs, ...pub.filter(a => a.id !== main.id && !subs.includes(a))];
+  document.getElementById("sub-headline-grid").innerHTML = subs.slice(0, 3).map(i => `
+  <article onclick="openArticleOverlay('${i.id}')" class="group cursor-pointer bg-white rounded-xl border border-editorial-border overflow-hidden shadow-sm hover:shadow-md transition-all flex flex-col">
+    <div class="relative aspect-video w-full bg-slate-100 overflow-hidden">
+      <img src="${i.imageUrl}" alt="${escapeHtml(i.title)}" onerror="this.src='https://placehold.co/640x360/0F172A/FFFFFF?text=DERUKALTIM-News'" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500">
+      <span class="absolute top-2.5 left-2.5 bg-editorial-slate/90 text-white text-[10px] font-extrabold uppercase tracking-wider px-2 py-0.5 rounded">${escapeHtml(i.category)}</span>
+    </div>
+    <div class="p-3.5 flex-1 flex flex-col justify-between">
+      <h3 class="font-serif font-bold text-sm text-editorial-slate group-hover:text-editorial-crimson leading-snug line-clamp-3 mb-2.5 transition-colors">${escapeHtml(i.title)}</h3>
+      <div class="text-[11px] text-slate-400 flex items-center justify-between pt-2 border-t border-slate-100"><span class="truncate max-w-[110px]">${escapeHtml(i.location)}</span><span>${calcReadingMinutes(i.content)} mnt</span></div>
+    </div>
+  </article>`).join("");
+}
+function renderMostReadWidget(pub) {
+  const top = [...pub].sort((a,b) => (b.views||0) - (a.views||0)).slice(0, 5);
+  document.getElementById("most-read-list").innerHTML = top.map((i, n) => `
+  <article onclick="openArticleOverlay('${i.id}')" class="group cursor-pointer py-3.5 first:pt-0 last:pb-0 flex items-start gap-3.5">
+    <span class="font-serif font-black text-2xl leading-none w-6 shrink-0 ${n === 0 ? 'text-editorial-crimson' : 'text-slate-300 group-hover:text-editorial-slate'} transition-colors">${n + 1}</span>
+    <div class="min-w-0 flex-1"><span class="text-[10px] font-extrabold uppercase tracking-wider text-editorial-crimson block mb-0.5">${escapeHtml(i.category)}</span>
+    <h3 class="font-serif font-bold text-[13px] text-editorial-slate group-hover:text-editorial-crimson leading-snug line-clamp-2 transition-colors">${escapeHtml(i.title)}</h3></div>
+  </article>`).join("");
+}
+function renderUmkmSpotlightWidget(pub) {
+  let items = pub.filter(a => a.category === "Ekonomi & UMKM" || a.category === "Penajam Paser Utara");
+  if (items.length < 2) items = pub.slice(0, 2);
+  document.getElementById("umkm-spotlight-list").innerHTML = items.slice(0, 2).map(i => `
+  <article onclick="openArticleOverlay('${i.id}')" class="group cursor-pointer flex items-center gap-3">
+    <div class="w-24 aspect-video rounded-lg overflow-hidden bg-slate-100 shrink-0 border border-slate-200"><img src="${i.imageUrl}" alt="${escapeHtml(i.title)}" class="w-full h-full object-cover group-hover:scale-105 transition-transform"></div>
+    <div class="min-w-0 flex-1"><span class="text-[10px] font-bold text-slate-400 uppercase block">${escapeHtml(i.location)}</span>
+    <h4 class="font-serif font-bold text-xs text-editorial-slate group-hover:text-editorial-crimson line-clamp-2 leading-snug mt-0.5">${escapeHtml(i.title)}</h4></div>
+  </article>`).join("");
+}
+function renderOpinionSidebar(pub) {
+  let items = pub.filter(a => a.category === "Opini" || a.category === "Humaniora & Feature");
+  if (items.length < 2) items = pub.slice(0, 2);
+  document.getElementById("opinion-sidebar-list").innerHTML = items.slice(0, 3).map(i => `
+  <article onclick="openArticleOverlay('${i.id}')" class="group cursor-pointer pb-3.5 border-b border-slate-100 last:border-0 last:pb-0">
+    <span class="text-[10px] font-extrabold uppercase tracking-wider text-editorial-crimson">${escapeHtml(i.category)}</span>
+    <h4 class="font-serif font-bold text-sm text-editorial-slate group-hover:text-editorial-crimson leading-snug mt-1 mb-1.5 transition-colors">${escapeHtml(i.title)}</h4>
+    <p class="text-[11px] text-slate-500">Oleh <strong class="text-slate-700">${escapeHtml(i.author)}</strong></p>
+  </article>`).join("");
+}
+function renderChronologicalFeed(pub, isFiltered) {
+  const listEl = document.getElementById("chronological-feed-list"), emptyEl = document.getElementById("feed-empty-state"), wrap = document.getElementById("load-more-wrapper");
+  const filtered = pub.filter(i => {
+    const okR = activeCategory === "Utama" || i.category === activeCategory;
+    const okS = !searchKeyword || [i.title, i.lead, i.location, i.author, i.category, [].concat(i.tags || []).join(" ")].some(f => (f || "").toLowerCase().includes(searchKeyword));
+    return okR && okS;
+  });
+  document.getElementById("feed-counter-pill").textContent = `${filtered.length} Artikel`;
+  if (!filtered.length) { listEl.innerHTML = ""; emptyEl.classList.remove("hidden"); wrap.classList.add("hidden"); return; }
+  emptyEl.classList.add("hidden");
+  const slice = isFiltered ? filtered : filtered.slice(0, visibleFeedCount);
+  wrap.classList.toggle("hidden", isFiltered || filtered.length <= visibleFeedCount);
+  listEl.innerHTML = slice.map(i => `
+  <article onclick="openArticleOverlay('${i.id}')" class="group cursor-pointer bg-white rounded-2xl border border-editorial-border p-4 sm:p-5 shadow-sm hover:shadow-md transition-all flex flex-col sm:flex-row gap-4 sm:gap-5 items-start">
+    <div class="w-full sm:w-56 md:w-64 aspect-video rounded-xl overflow-hidden bg-slate-100 shrink-0 border border-slate-100">
+      <img src="${i.imageUrl}" alt="${escapeHtml(i.title)}" onerror="this.src='https://placehold.co/640x360/0F172A/FFFFFF?text=DERUKALTIM-News'" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500">
+    </div>
+    <div class="flex-1 min-w-0 flex flex-col justify-between self-stretch">
+      <div>
+        <div class="flex flex-wrap items-center gap-2 text-[11px] mb-1.5">
+          <span class="font-extrabold uppercase tracking-wider text-editorial-crimson">${escapeHtml(i.category)}</span><span class="text-slate-300">•</span>
+          <span class="font-semibold text-slate-600">${escapeHtml(i.location)}</span><span class="text-slate-300">•</span><span class="text-slate-400">${escapeHtml(i.publishedAt)}</span>
+        </div>
+        <h3 class="font-serif font-bold text-base sm:text-lg text-editorial-slate group-hover:text-editorial-crimson leading-snug line-clamp-2 mb-2 transition-colors">${escapeHtml(i.title)}</h3>
+        <p class="text-xs text-slate-600 line-clamp-2 leading-relaxed mb-3">${escapeHtml(i.lead)}</p>
+      </div>
+      <div class="flex items-center justify-between text-[11px] text-slate-500 pt-2 border-t border-slate-100">
+        <span>Penulis: <strong class="text-slate-700">${escapeHtml(i.author)}</strong></span>
+        <span class="font-semibold text-editorial-crimson group-hover:translate-x-0.5 transition-transform">Baca Selengkapnya →</span>
+      </div>
+    </div>
+  </article>`).join("");
+}
+function loadMoreFeedItems() { visibleFeedCount += 4; renderPortalView(); }
+
+// ---------- READER ----------
+function openArticleOverlay(id) {
+  const art = articles.find(a => a.id === id);
+  if (!art) return;
+  currentOpenedArticleId = id; art.views = (art.views || 0) + 1;
+  const $ = s => document.getElementById(s);
+  $("reader-crumb-category").textContent = art.category;
+  $("reader-badge-category").textContent = art.category;
+  $("reader-badge-location").innerHTML = `<i data-lucide="map-pin" class="w-3.5 h-3.5 text-editorial-crimson"></i><span>${escapeHtml(art.location)}</span>`;
+  $("reader-reading-time").textContent = `${calcReadingMinutes(art.content)} menit baca`;
+  $("reader-headline").textContent = art.title; $("reader-subheadline").textContent = art.lead;
+  $("reader-author-initials").textContent = (art.author || "DN").split(" ").map(w => w[0]).slice(0,2).join("").toUpperCase();
+  $("reader-author-name").textContent = art.author; $("reader-editor-name").textContent = art.editor || "Redaksi DERUKALTIM-News";
+  $("reader-publish-date").textContent = art.publishedAt; $("reader-hero-img").src = art.imageUrl;
+  $("reader-img-caption").innerHTML = `<i data-lucide="camera" class="w-3.5 h-3.5 text-slate-400 shrink-0 mt-0.5"></i><span>${escapeHtml(art.caption || "Dokumentasi Redaksi DERUKALTIM-News")}</span>`;
+  const body = $("reader-body-text"); body.style.fontSize = `${readerFontSizePx}px`; body.innerHTML = renderFormattedEditorialBody(art.content);
+  $("reader-redaksi-box").innerHTML = `<strong class="text-slate-700">Redaksi:</strong> ${escapeHtml(art.redaksiName || DEFAULT_REDAKSI_NAME)}<br><strong class="text-slate-700">Alamat Redaksi:</strong> ${escapeHtml(art.redaksiAddress || DEFAULT_REDAKSI_ADDRESS)}`;
+  $("reader-topic-tags").innerHTML = (Array.isArray(art.tags) ? art.tags : ["Kalimantan Timur"]).map(t => `
+    <button onclick="closeArticleOverlay(); document.getElementById('global-search-input').value='${escapeHtml(t)}'; handleSearchInput('${escapeHtml(t)}')" class="text-xs font-bold bg-slate-100 hover:bg-editorial-crimson hover:text-white text-slate-700 px-3 py-1 rounded-lg transition-colors">#${escapeHtml(t)}</button>`).join("");
+  $("reader-related-cards").innerHTML = getPublishedArticles().filter(a => a.id !== id).slice(0, 2).map(r => `
+    <div onclick="openArticleOverlay('${r.id}')" class="cursor-pointer group bg-white p-3.5 rounded-xl border border-slate-200 hover:border-editorial-crimson transition-all flex items-center gap-3">
+      <div class="w-20 aspect-video rounded-lg overflow-hidden bg-slate-100 shrink-0"><img src="${r.imageUrl}" alt="${escapeHtml(r.title)}" class="w-full h-full object-cover"></div>
+      <div class="min-w-0"><span class="text-[10px] font-extrabold text-editorial-crimson uppercase">${escapeHtml(r.category)}</span>
+      <h4 class="font-serif font-bold text-xs sm:text-sm text-editorial-slate group-hover:text-editorial-crimson line-clamp-2 leading-snug">${escapeHtml(r.title)}</h4></div>
+    </div>`).join("");
+  const ov = $("article-reader-overlay"); ov.classList.remove("hidden"); ov.scrollTo(0, 0);
+  document.body.classList.add("overflow-hidden"); lucide.createIcons();
+}
+function closeArticleOverlay() { document.getElementById("article-reader-overlay").classList.add("hidden"); document.body.classList.remove("overflow-hidden"); renderPortalView(); }
+function adjustReaderFontSize(d) { readerFontSizePx = Math.min(22, Math.max(15, readerFontSizePx + d)); document.getElementById("reader-body-text").style.fontSize = `${readerFontSizePx}px`; }
+function toggleReaderDropCap() { readerDropCapEnabled = !readerDropCapEnabled; document.getElementById("reader-body-text").classList.toggle("drop-cap", readerDropCapEnabled); }
+function editCurrentArticleFromReader() {
+  if (!currentOpenedArticleId || !requireDev()) return;
+  const id = currentOpenedArticleId; closeArticleOverlay(); switchWorkspaceMode("cms"); switchCmsTab("editor"); loadArticleIntoEditor(id);
+}
+function renderFormattedEditorialBody(raw) {
+  if (!raw) return "";
+  return raw.split(/\n\s*\n/).map(b => {
+    const t = b.trim(); if (!t) return "";
+    if (t.startsWith("<h2>") || t.startsWith("<blockquote>") || t.startsWith("<ul>")) return t;
+    return `<p>${t.replace(/\n/g, "<br>")}</p>`;
+  }).join("");
+}
+function copyCurrentArticleUrl() {
+  const art = articles.find(a => a.id === currentOpenedArticleId);
+
+  if (!art) {
+    showToast("Artikel tidak ditemukan.", "error");
+    return;
+  }
+
+  const link = `${window.location.origin}/share?id=${encodeURIComponent(art.id)}`;
+
+  const tmp = document.createElement("input");
+  tmp.value = link;
+  document.body.appendChild(tmp);
+  tmp.select();
+  document.execCommand("copy");
+  document.body.removeChild(tmp);
+
+  showToast("Tautan berita berhasil disalin!", "success");
+}
+
+function shareViaWhatsApp() {
+  const art = articles.find(a => a.id === currentOpenedArticleId);
+
+  if (!art) {
+    showToast("Artikel tidak ditemukan.", "error");
+    return;
+  }
+
+  const link = `${window.location.origin}/share?id=${encodeURIComponent(art.id)}`;
+  const text = encodeURIComponent(`${art.title} — ${link}`);
+
+  window.open(`https://wa.me/?text=${text}`, "_blank", "noopener");
+}
+
+function getShareData() {
+  const art = articles.find(a => a.id === currentOpenedArticleId);
+  if (!art) { showToast("Artikel tidak ditemukan.", "error"); return null; }
+  return { art, link: `${window.location.origin}/share?id=${encodeURIComponent(art.id)}` };
+}
+
+function shareViaFacebook() {
+  const d = getShareData(); if (!d) return;
+  window.open(`https://www.facebook.com/sharer/sharer.php?u=${encodeURIComponent(d.link)}`, "_blank", "noopener,width=600,height=500");
+}
+
+async function shareViaInstagram() {
+  const d = getShareData(); if (!d) return;
+  // Instagram tidak menyediakan URL share web; pakai menu bagikan bawaan HP bila ada, jika tidak salin tautan lalu buka Instagram.
+  if (navigator.share && /Android|iPhone|iPad|iPod/i.test(navigator.userAgent)) {
+    try { await navigator.share({ title: d.art.title, text: d.art.title, url: d.link }); return; }
+    catch (e) { if (e && e.name === "AbortError") return; }
+  }
+  try {
+    if (navigator.clipboard && window.isSecureContext) { await navigator.clipboard.writeText(d.link); }
+    else {
+      const tmp = document.createElement("input"); tmp.value = d.link; document.body.appendChild(tmp); tmp.select();
+      document.execCommand("copy"); document.body.removeChild(tmp);
+    }
+    showToast("Tautan disalin. Tempel di Story, DM, atau bio Instagram Anda.", "success");
+  } catch (e) { showToast("Gagal menyalin tautan.", "error"); }
+  window.open("https://www.instagram.com/", "_blank", "noopener");
+}
+
+// ---------- IKLAN ----------
+const MAX_AD_SLOTS = 4;
+let ads = [];
+function adToday() { const n = new Date(), p = v => String(v).padStart(2,"0"); return `${n.getFullYear()}-${p(n.getMonth()+1)}-${p(n.getDate())}`; }
+function adActive(a) { return !a.until || a.until >= adToday(); }
+function adBySlot(n) { return ads.find(a => a.slot === n); }
+function adsLeft() { let c = 0; for (let i = 1; i <= MAX_AD_SLOTS; i++) { const a = adBySlot(i); if (!a || !adActive(a)) c++; } return c; }
+function initAds() {
+  if (!fbDb) return;
+  fbDb.collection("ads").onSnapshot(snap => {
+    ads = snap.docs.map(d => d.data()).filter(a => a && a.slot >= 1 && a.slot <= MAX_AD_SLOTS);
+    renderAds(); renderCmsAds();
+  }, err => console.error("Firestore ads:", err));
+}
+function renderAds() {
+  const g = document.getElementById("ads-grid"); if (!g) return;
+  let h = "";
+  for (let i = 1; i <= MAX_AD_SLOTS; i++) {
+    const a = adBySlot(i);
+    if (a && adActive(a)) {
+      h += `<button onclick="openAdModal(${i})" class="group text-left rounded-xl overflow-hidden border border-slate-200 bg-white hover:shadow-md transition-all"><div class="aspect-square bg-slate-100 overflow-hidden"><img src="${escapeHtml(a.image)}" alt="${escapeHtml(a.title)}" loading="lazy" class="w-full h-full object-cover group-hover:scale-105 transition-transform" onerror="this.src='https://placehold.co/400x400/0F172A/FFFFFF?text=Iklan'"></div><div class="p-2"><p class="text-[11px] font-bold text-slate-800 line-clamp-2 leading-snug">${escapeHtml(a.title)}</p></div></button>`;
+    } else {
+      h += `<div onclick="adEmptyClick(${i})" class="rounded-xl border-2 border-dashed border-slate-300 bg-slate-50 aspect-square flex flex-col items-center justify-center text-center p-2 ${isDeveloper ? "cursor-pointer hover:border-editorial-crimson" : ""}"><i data-lucide="megaphone" class="w-5 h-5 text-slate-400 mb-1"></i><span class="text-[11px] font-bold text-slate-500">Slot iklan tersedia</span><span class="text-[10px] text-slate-400">Hubungi redaksi</span></div>`;
+    }
+  }
+  g.innerHTML = h; lucide.createIcons();
+}
+function adEmptyClick(n) { if (!isDeveloper) return; switchWorkspaceMode("cms"); switchCmsTab("ads"); document.getElementById("ad-slot").value = n; }
+function openAdModal(n) {
+  const a = adBySlot(n); if (!a) return;
+  const $ = id => document.getElementById(id);
+  $("ad-modal-img").src = a.image; $("ad-modal-title").textContent = a.title;
+  $("ad-modal-advertiser").textContent = a.advertiser ? "Pengiklan: " + a.advertiser : "";
+  $("ad-modal-desc").textContent = a.desc || "";
+  $("ad-modal-until").textContent = a.until ? "Tayang hingga " + a.until.split("-").reverse().join("/") : "";
+  let act = "";
+  const wa = (a.wa || "").replace(/\D/g, "").replace(/^0/, "62");
+  if (wa) act += `<a href="https://wa.me/${wa}" target="_blank" rel="noopener" class="inline-flex items-center gap-1.5 bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold px-4 py-2.5 rounded-lg">Hubungi via WhatsApp</a>`;
+  if (/^https?:\/\//i.test(a.link || "")) act += `<a href="${escapeHtml(a.link)}" target="_blank" rel="noopener sponsored" class="inline-flex items-center gap-1.5 bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-bold px-4 py-2.5 rounded-lg">Kunjungi Website</a>`;
+  $("ad-modal-actions").innerHTML = act;
+  $("ad-modal").classList.remove("hidden"); lucide.createIcons();
+}
+function closeAdModal() { document.getElementById("ad-modal").classList.add("hidden"); }
+document.addEventListener("keydown", e => { if (e.key === "Escape") closeAdModal(); });
+function renderCmsAds() {
+  const left = adsLeft(), $ = id => document.getElementById(id);
+  if ($("cms-ads-left")) $("cms-ads-left").textContent = left;
+  if (!$("ads-manage-list")) return;
+  $("ads-slot-info").textContent = `Sisa slot iklan: ${left} dari ${MAX_AD_SLOTS}`;
+  $("ads-slot-info").className = "text-xs font-bold mb-4 " + (left ? "text-emerald-700" : "text-red-700");
+  $("ads-summary").textContent = `${MAX_AD_SLOTS - left} slot terpakai, ${left} slot kosong. Iklan yang melewati tanggal "Tayang s/d" otomatis disembunyikan dan slotnya dihitung kosong.`;
+  const sel = $("ad-slot"), cur = sel.value;
+  sel.innerHTML = Array.from({length: MAX_AD_SLOTS}, (_, i) => { const a = adBySlot(i + 1); return `<option value="${i+1}">Slot ${i+1} — ${a && adActive(a) ? "terisi (akan diganti)" : "kosong"}</option>`; }).join("");
+  if (cur) sel.value = cur;
+  $("ads-manage-list").innerHTML = Array.from({length: MAX_AD_SLOTS}, (_, i) => {
+    const n = i + 1, a = adBySlot(n);
+    if (!a) return `<div class="border border-dashed border-slate-300 rounded-xl p-3 text-xs text-slate-500"><b>Slot ${n}</b> — kosong</div>`;
+    const on = adActive(a);
+    return `<div class="border border-slate-200 rounded-xl p-3 flex gap-3 items-center"><img src="${escapeHtml(a.image)}" alt="" class="w-16 h-16 rounded-lg object-cover bg-slate-100 shrink-0"><div class="flex-1 min-w-0"><p class="text-[11px] font-extrabold ${on ? "text-emerald-700" : "text-red-700"}">Slot ${n} — ${on ? "Tayang" : "Kedaluwarsa"}${a.until ? " s/d " + a.until : ""}</p><p class="text-sm font-bold text-slate-800 truncate">${escapeHtml(a.title)}</p><p class="text-xs text-slate-500 truncate">${escapeHtml(a.advertiser || "")}</p></div><div class="flex flex-col gap-1.5"><button onclick="editAd(${n})" class="text-[11px] font-bold px-3 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200">Edit</button><button onclick="deleteAd(${n})" class="text-[11px] font-bold px-3 py-1.5 rounded-lg bg-red-50 text-red-700 hover:bg-red-100">Hapus</button></div></div>`;
+  }).join("");
+}
+function editAd(n) {
+  const a = adBySlot(n); if (!a) return; const $ = id => document.getElementById(id);
+  $("ad-slot").value = n; $("ad-title").value = a.title || ""; $("ad-advertiser").value = a.advertiser || ""; $("ad-image").value = a.image || "";
+  $("ad-desc").value = a.desc || ""; $("ad-wa").value = a.wa || ""; $("ad-until").value = a.until || ""; $("ad-link").value = a.link || "";
+  window.scrollTo({ top: 0, behavior: "smooth" });
+}
+async function handleAdPhoto(e) {
+  const f = e.target.files[0]; if (!f) return;
+  if (!f.type.startsWith("image/")) { showToast("File harus berupa gambar.", "error"); e.target.value = ""; return; }
+  if (f.size > MAX_PHOTO_MB * 1024 * 1024) { showToast(`Ukuran foto melebihi batas ${MAX_PHOTO_MB} MB.`, "error"); e.target.value = ""; return; }
+  try { document.getElementById("ad-image").value = await compressImageFile(f); showToast("Foto iklan dimuat.", "success"); }
+  catch (err) { showToast("Foto tidak bisa dibaca.", "error"); }
+  e.target.value = "";
+}
+async function saveAd() {
+  if (!requireDev() || !fbDb) return;
+  const $ = id => document.getElementById(id), slot = parseInt($("ad-slot").value, 10);
+  const ad = { id: "slot" + slot, slot, title: $("ad-title").value.trim(), advertiser: $("ad-advertiser").value.trim(), image: $("ad-image").value.trim(),
+    desc: $("ad-desc").value.trim(), wa: $("ad-wa").value.trim(), until: $("ad-until").value, link: $("ad-link").value.trim() };
+  if (!ad.title || !ad.image) { showToast("Judul dan foto iklan wajib diisi.", "error"); return; }
+  const old = adBySlot(slot);
+  if (old && adActive(old) && !confirm(`Slot ${slot} sudah terisi iklan "${old.title}". Ganti?`)) return;
+  if (JSON.stringify(ad).length > 900000) { showToast("Foto terlalu besar. Pakai foto lebih kecil.", "error"); return; }
+  try {
+    await fbDb.collection("ads").doc(ad.id).set(ad);
+    showToast(`Iklan tersimpan di slot ${slot}.`, "success");
+    ["ad-title","ad-advertiser","ad-image","ad-desc","ad-wa","ad-until","ad-link"].forEach(id => $(id).value = "");
+  } catch (e) { showToast(e && e.code === "permission-denied" ? "Ditolak aturan Firestore: tambahkan izin tulis untuk koleksi \"ads\"." : "Gagal menyimpan iklan.", "error"); }
+}
+async function deleteAd(n) {
+  if (!requireDev() || !fbDb) return;
+  const a = adBySlot(n); if (!a || !confirm(`Hapus iklan "${a.title}" dari slot ${n}?`)) return;
+  try { await fbDb.collection("ads").doc("slot" + n).delete(); showToast("Iklan dihapus.", "success"); }
+  catch (e) { showToast("Gagal menghapus iklan.", "error"); }
+}
+
+// ---------- CMS (HANYA DEVELOPER) ----------
+function onEditorInput() {
+  const $ = s => document.getElementById(s);
+  const title = $("cms-title").value, lead = $("cms-lead").value, category = $("cms-category").value, placement = $("cms-placement").value;
+  const author = $("cms-author").value || "Yun Darojatun", location = $("cms-location").value || "Balikpapan";
+  const imageUrl = $("cms-image-url").value.trim() || GALLERY_PRESETS.pelabuhan, body = $("cms-body").value;
+  const len = title.trim().length, sc = $("seo-title-counter");
+  sc.textContent = `${len} / 70 karakter (Ideal SEO: 45-70)`;
+  sc.className = "text-[11px] font-bold " + (len >= 45 && len <= 70 ? "text-emerald-600" : len > 70 ? "text-amber-600" : "text-slate-400");
+  const words = body.trim() ? body.trim().split(/\s+/).length : 0, mins = Math.max(1, Math.ceil(words / 200));
+  $("cms-word-counter").textContent = `${words} kata • Estimasi ${mins} mnt baca`;
+  $("live-preview-title").textContent = title.trim() || "Judul Berita Anda Akan Tampil Real-Time di Sini";
+  $("live-preview-lead").textContent = lead.trim() || "Teras berita yang Anda ketik akan langsung terlihat pada pratinjau kartu ini.";
+  $("live-preview-cat").textContent = category; $("live-preview-loc").textContent = location; $("live-preview-author").textContent = author;
+  $("live-preview-time").textContent = `${mins} mnt baca`; $("live-preview-img").src = imageUrl;
+  $("live-preview-excerpt").textContent = body.replace(/<[^>]+>/g, " ").trim() || "Naskah berita lengkap yang Anda tulis akan tampil di sini...";
+  $("live-preview-badge").textContent = { reguler:"Reguler", headline:"Headline Utama", pilihan:"Pilihan Redaksi", breaking:"Breaking Ticker" }[placement] || "Reguler";
+}
+function selectGalleryPreset(k) { if (!GALLERY_PRESETS[k]) return; document.getElementById("cms-image-url").value = GALLERY_PRESETS[k]; onEditorInput(); showToast("Foto dari galeri stok diterapkan.", "info"); }
+function setPhotoLimitLabel() { const el = document.getElementById("photo-limit-label"); if (el) el.textContent = `JPG, PNG, WEBP (Maks. ${MAX_PHOTO_MB} MB)`; }
+function compressImageFile(file) {
+  return new Promise((resolve, reject) => {
+    const url = URL.createObjectURL(file), img = new Image();
+    img.onload = () => {
+      URL.revokeObjectURL(url);
+      let w = Math.min(img.width, 1200), h = Math.round(img.height * w / img.width), q = 0.85;
+      const draw = () => { const c = document.createElement("canvas"); c.width = w; c.height = h; const x = c.getContext("2d"); x.fillStyle = "#fff"; x.fillRect(0, 0, w, h); x.drawImage(img, 0, 0, w, h); return c.toDataURL("image/jpeg", q); };
+      let d = draw();
+      while (d.length > MAX_DATAURL_CHARS && (q > 0.5 || w > 500)) { if (q > 0.5) q -= 0.1; else { w = Math.round(w * 0.8); h = Math.round(h * 0.8); } d = draw(); }
+      resolve(d);
+    };
+    img.onerror = () => { URL.revokeObjectURL(url); reject(new Error("img")); };
+    img.src = url;
+  });
+}
+async function handleLocalPhotoUpload(e) {
+  const f = e.target.files[0]; if (!f) return;
+  if (!f.type.startsWith("image/")) { showToast("File harus berupa gambar (JPG, PNG, WEBP).", "error"); e.target.value = ""; return; }
+  if (f.size > MAX_PHOTO_MB * 1024 * 1024) { showToast(`Ukuran foto ${(f.size / 1048576).toFixed(1)} MB melebihi batas ${MAX_PHOTO_MB} MB.`, "error"); e.target.value = ""; return; }
+  try {
+    const data = await compressImageFile(f);
+    document.getElementById("cms-image-url").value = data; onEditorInput();
+    showToast(`Foto "${f.name}" dimuat (${Math.round(data.length / 1024)} KB setelah dikompres).`, "success");
+  } catch (err) { showToast("Foto tidak bisa dibaca. Coba foto lain.", "error"); }
+  e.target.value = "";
+}
+function applyEditorFormat(tag) {
+  const a = document.getElementById("cms-body"), s = a.selectionStart, e = a.selectionEnd, sel = a.value.substring(s, e);
+  let ins;
+  if (tag === "h2") ins = `\n\n<h2>${sel || "Subjudul Bagian Berita"}</h2>\n\n`;
+  else if (tag === "blockquote") ins = `\n\n<blockquote>“${sel || "Kutipan langsung narasumber di lapangan."}”</blockquote>\n\n`;
+  else if (tag === "ul") ins = `\n\n<ul>\n  <li>${sel || "Poin penting pertama liputan"}</li>\n  <li>Poin penting kedua liputan</li>\n</ul>\n\n`;
+  else ins = `<${tag}>${sel || "teks penting"}</${tag}>`;
+  a.value = a.value.substring(0, s) + ins + a.value.substring(e); a.focus(); onEditorInput();
+}
+function saveAsDraft() {
+  if (!requireDev()) return;
+  if (!document.getElementById("cms-title").value.trim()) { showToast("Isi minimal Judul Berita sebelum menyimpan draf.", "error"); return; }
+  submitArticleForm(null, "draft");
+}
+function submitArticleForm(event, statusMode = "published") {
+  if (event) event.preventDefault();
+  if (!requireDev()) return;
+  const v = id => document.getElementById(id).value.trim();
+  const editId = document.getElementById("cms-edit-id").value, title = v("cms-title"), lead = v("cms-lead") || title;
+  const category = document.getElementById("cms-category").value, placement = document.getElementById("cms-placement").value;
+  const author = v("cms-author") || "Yun Darojatun", editor = v("cms-editor") || "Redaksi DERUKALTIM-News", location = v("cms-location") || "Balikpapan";
+  const redaksiName = v("cms-redaksi-name") || DEFAULT_REDAKSI_NAME, redaksiAddress = v("cms-redaksi-address") || DEFAULT_REDAKSI_ADDRESS;
+  const imageUrl = v("cms-image-url") || GALLERY_PRESETS.pelabuhan, caption = v("cms-caption"), content = v("cms-body") || lead;
+  const tags = v("cms-tags").split(",").map(t => t.trim()).filter(Boolean);
+  if (statusMode === "published" && placement === "headline") articles.forEach(a => { if (a.placement === "headline" && a.id !== editId) a.placement = "pilihan"; });
+  if (editId) {
+    const i = articles.findIndex(a => a.id === editId);
+    if (i !== -1) articles[i] = { ...articles[i], title, lead, category, placement, author, editor, location, redaksiName, redaksiAddress, imageUrl, caption, content, tags: tags.length ? tags : ["Kalimantan Timur"], status: statusMode };
+    resetEditorForm(); showToast(statusMode === "draft" ? "Draf artikel diperbarui." : "Perubahan berita berhasil ditayangkan!", "success");
+  } else {
+    const n = new Date(), jam = `${String(n.getHours()).padStart(2,"0")}:${String(n.getMinutes()).padStart(2,"0")}`;
+    const hari = ["Minggu","Senin","Selasa","Rabu","Kamis","Jumat","Sabtu"][n.getDay()];
+    const bln = ["Jan","Feb","Mar","Apr","Mei","Jun","Jul","Agu","Sep","Okt","Nov","Des"][n.getMonth()];
+    articles.unshift({ id:"nn-" + Date.now(), title, lead, category, placement, status:statusMode, views: statusMode === "published" ? 150 : 0, author, editor, location, redaksiName, redaksiAddress,
+      publishedAt:`${hari}, ${n.getDate()} ${bln} ${n.getFullYear()} • ${jam} WITA`, imageUrl, caption, tags: tags.length ? tags : ["Kalimantan Timur"], content });
+    resetEditorForm(); showToast(statusMode === "draft" ? "Naskah disimpan ke daftar Draf." : "Berita baru berhasil diterbitkan!", "success");
+  }
+  persistDatabase(); renderCmsManageTable(); renderPortalView();
+}
+function resetEditorForm() {
+  const $ = s => document.getElementById(s);
+  $("cms-edit-id").value = ""; $("cms-article-form").reset();
+  $("cms-author").value = "Yun Darojatun"; $("cms-editor").value = "Redaksi DERUKALTIM-News"; $("cms-location").value = "Balikpapan"; $("cms-image-url").value = GALLERY_PRESETS.pelabuhan;
+  $("cms-redaksi-name").value = DEFAULT_REDAKSI_NAME; $("cms-redaksi-address").value = DEFAULT_REDAKSI_ADDRESS;
+  $("editor-panel-title").textContent = "Naskah Berita Baru";
+  $("btn-publish-now").innerHTML = `<i data-lucide="send" class="w-4 h-4"></i><span>Terbitkan ke Portal Sekarang</span>`;
+  $("btn-cancel-edit").classList.add("hidden"); onEditorInput(); lucide.createIcons();
+}
+function loadArticleIntoEditor(id) {
+  if (!requireDev()) return;
+  const art = articles.find(a => a.id === id); if (!art) return;
+  const $ = s => document.getElementById(s);
+  $("cms-edit-id").value = art.id; $("cms-title").value = art.title; $("cms-lead").value = art.lead; $("cms-category").value = art.category; $("cms-placement").value = art.placement;
+  $("cms-author").value = art.author; $("cms-editor").value = art.editor || "Redaksi DERUKALTIM-News"; $("cms-location").value = art.location; $("cms-image-url").value = art.imageUrl;
+  $("cms-redaksi-name").value = art.redaksiName || DEFAULT_REDAKSI_NAME; $("cms-redaksi-address").value = art.redaksiAddress || DEFAULT_REDAKSI_ADDRESS;
+  $("cms-caption").value = art.caption || ""; $("cms-body").value = art.content; $("cms-tags").value = Array.isArray(art.tags) ? art.tags.join(", ") : "";
+  $("editor-panel-title").textContent = "Sunting Artikel";
+  $("btn-publish-now").innerHTML = `<i data-lucide="check-circle" class="w-4 h-4"></i><span>Simpan & Tayangkan Perubahan</span>`;
+  $("btn-cancel-edit").classList.remove("hidden"); onEditorInput(); lucide.createIcons(); window.scrollTo({ top: 0, behavior: "smooth" });
+}
+function renderCmsManageTable() {
+  document.getElementById("cms-manage-count").textContent = articles.length;
+  const pb = {
+    headline:`<span class="bg-red-100 text-editorial-crimson text-[11px] font-extrabold px-2.5 py-1 rounded">Headline Utama</span>`,
+    pilihan:`<span class="bg-amber-100 text-amber-800 text-[11px] font-extrabold px-2.5 py-1 rounded">Pilihan Redaksi</span>`,
+    breaking:`<span class="bg-blue-100 text-blue-800 text-[11px] font-extrabold px-2.5 py-1 rounded">Breaking Ticker</span>`,
+    reguler:`<span class="bg-slate-100 text-slate-600 text-[11px] font-bold px-2.5 py-1 rounded">Reguler</span>`
+  };
+  document.getElementById("cms-manage-tbody").innerHTML = articles.map(i => `
+  <tr class="hover:bg-slate-50/90 transition-colors">
+    <td class="py-3.5 px-5 max-w-md"><div class="flex items-center gap-3">
+      <div class="w-20 aspect-video rounded-lg overflow-hidden bg-slate-100 shrink-0 border border-slate-200"><img src="${i.imageUrl}" alt="" class="w-full h-full object-cover"></div>
+      <div class="min-w-0"><div class="flex items-center gap-1.5 mb-0.5">${i.status === "draft" ? `<span class="bg-slate-800 text-white text-[10px] font-extrabold px-1.5 py-0.5 rounded uppercase">Draf</span>` : ""}<span class="text-[11px] text-slate-400">${escapeHtml(i.location)}</span></div>
+      <p class="font-serif font-bold text-sm text-editorial-slate line-clamp-2 leading-snug">${escapeHtml(i.title)}</p></div></div></td>
+    <td class="py-3.5 px-4 whitespace-nowrap"><span class="text-xs font-bold text-editorial-slate">${escapeHtml(i.category)}</span></td>
+    <td class="py-3.5 px-4 whitespace-nowrap">${pb[i.placement] || pb.reguler}</td>
+    <td class="py-3.5 px-4 text-xs text-slate-600 whitespace-nowrap"><p class="font-bold text-slate-800">${escapeHtml(i.author)}</p><p class="text-[11px] text-slate-400">${escapeHtml(i.publishedAt)}</p></td>
+    <td class="py-3.5 px-5 text-right whitespace-nowrap"><div class="inline-flex items-center gap-1">
+      <button onclick="openArticleOverlay('${i.id}')" class="px-2.5 py-1.5 rounded-lg text-xs font-bold text-slate-600 hover:bg-slate-100">Lihat</button>
+      <button onclick="switchCmsTab('editor'); loadArticleIntoEditor('${i.id}')" class="px-2.5 py-1.5 rounded-lg text-xs font-bold text-blue-700 hover:bg-blue-50">Edit</button>
+      <button onclick="promoteToHeadline('${i.id}')" class="px-2.5 py-1.5 rounded-lg text-xs font-bold text-amber-700 hover:bg-amber-50">Headline</button>
+      <button onclick="removeArticle('${i.id}')" class="px-2.5 py-1.5 rounded-lg text-xs font-bold text-editorial-crimson hover:bg-red-50">Hapus</button>
+    </div></td>
+  </tr>`).join("");
+}
+function promoteToHeadline(id) {
+  if (!requireDev()) return;
+  articles.forEach(a => { if (a.id === id) { a.placement = "headline"; a.status = "published"; } else if (a.placement === "headline") a.placement = "pilihan"; });
+  persistDatabase(); renderCmsManageTable(); renderPortalView(); showToast("Artikel dijadikan Headline Utama!", "success");
+}
+function removeArticle(id) {
+  if (!requireDev()) return;
+  if (articles.length <= 1) { showToast("Minimal harus tersisa 1 artikel.", "error"); return; }
+  articles = articles.filter(a => a.id !== id); persistDatabase(); renderCmsManageTable(); renderPortalView(); showToast("Artikel dihapus.", "info");
+}
+function exportArticlesJson() {
+  if (!requireDev()) return;
+  const url = URL.createObjectURL(new Blob([JSON.stringify(articles, null, 2)], { type: "application/json" }));
+  const a = document.createElement("a"); a.href = url; a.download = "articles.json"; a.click(); URL.revokeObjectURL(url);
+  showToast("Backup JSON berhasil diunduh!", "success");
+}
+function importArticlesJson(event) {
+  if (!requireDev()) return;
+  const f = event.target.files[0]; if (!f) return;
+  const r = new FileReader();
+  r.onload = e => {
+    try {
+      const d = JSON.parse(e.target.result);
+      if (Array.isArray(d) && d.length && d[0].title) { articles = d; persistDatabase(); renderCmsManageTable(); renderPortalView(); showToast(`Berhasil mengimpor ${d.length} artikel!`, "success"); }
+      else showToast("Format file JSON tidak valid.", "error");
+    } catch (err) { showToast("Gagal membaca file JSON.", "error"); }
+  };
+  r.readAsText(f);
+}
+function restoreInitialArticles() {
+  if (!requireDev()) return;
+  articles = JSON.parse(JSON.stringify(DEFAULT_ARTICLES)); persistDatabase(); renderCmsManageTable(); renderPortalView(); showToast("Artikel dikembalikan ke data awal.", "success");
+}
+
+// ---------- HELPERS ----------
+function openEditorialInfoModal() { document.getElementById("editorial-info-modal").classList.remove("hidden"); lucide.createIcons(); }
+function closeEditorialInfoModal() { document.getElementById("editorial-info-modal").classList.add("hidden"); }
+function calcReadingMinutes(t) { return t ? Math.max(1, Math.ceil(t.trim().split(/\s+/).length / 200)) : 1; }
+function escapeHtml(s) { return s ? String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;").replace(/'/g,"&#039;") : ""; }
+function showToast(msg, type = "info") {
+  const c = document.getElementById("toast-container"), el = document.createElement("div");
+  const pal = { success:"bg-emerald-950 text-white border-emerald-700", error:"bg-red-950 text-white border-red-800", info:"bg-editorial-slate text-white border-slate-700" };
+  const dot = { success:"bg-emerald-400", error:"bg-red-400", info:"bg-amber-400" };
+  el.className = `pointer-events-auto border px-4 py-3 rounded-xl shadow-xl text-xs font-semibold flex items-center gap-2.5 transition-all duration-300 translate-y-2 opacity-0 ${pal[type] || pal.info}`;
+  el.innerHTML = `<span class="w-2 h-2 rounded-full shrink-0 ${dot[type] || dot.info}"></span><span>${escapeHtml(msg)}</span>`;
+  c.appendChild(el); requestAnimationFrame(() => el.classList.remove("translate-y-2","opacity-0"));
+  setTimeout(() => { el.classList.add("opacity-0","translate-y-2"); setTimeout(() => el.remove(), 300); }, 3400);
+}
+</script>
+</body>
+</html>
