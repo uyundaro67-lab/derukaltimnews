@@ -49,6 +49,8 @@ exports.handler = async (event) => {
   if (fotoData) foto = `${linkBagi}&img=1`;
   const tujuan = `${SITE}/?berita=${id}`;
 
+  // Catatan: TIDAK memakai meta refresh. Crawler Facebook bisa mengikutinya lalu
+  // membaca halaman utama (berita lain). Pengunjung manusia tetap diarahkan lewat JavaScript.
   const html = `<!DOCTYPE html>
 <html lang="id"><head><meta charset="utf-8">
 <title>${esc(judul)}</title>
@@ -60,9 +62,9 @@ exports.handler = async (event) => {
 <meta property="og:image" content="${esc(foto)}">
 <meta property="og:url" content="${esc(linkBagi)}">
 <meta name="twitter:card" content="summary_large_image">
-<meta http-equiv="refresh" content="0;url=${tujuan}">
 </head><body>
 <script>location.replace(${JSON.stringify(tujuan)});</script>
+<noscript><a href="${tujuan}">Buka berita</a></noscript>
 <a href="${tujuan}">Buka berita</a>
 </body></html>`;
 
