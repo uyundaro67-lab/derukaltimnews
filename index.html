@@ -722,6 +722,11 @@ function initDatabase() {
       articles = snap.docs.map(d => d.data()).sort((a, b) => (a._order || 0) - (b._order || 0));
     }
     renderPortalView(); renderCmsManageTable();
+    if (!window._deepLinkDone) {
+      const bid = new URLSearchParams(location.search).get("berita");
+      if (!bid) window._deepLinkDone = true;
+      else if (articles.some(a => a.id === bid)) { window._deepLinkDone = true; openArticleOverlay(bid); }
+    }
   }, err => console.error("Firestore:", err));
   initAds();
 }
