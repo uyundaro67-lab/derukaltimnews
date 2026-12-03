@@ -43,16 +43,12 @@ body:not(.is-dev) .dev-only { display:none !important; }
 <div class="bg-editorial-slate text-slate-300 text-xs border-b border-slate-800">
   <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-2 flex flex-wrap items-center justify-between gap-2">
     <div class="flex items-center gap-3 sm:gap-4 flex-wrap">
-      <span class="inline-flex items-center gap-1.5 font-medium text-white"><i data-lucide="calendar" class="w-3.5 h-3.5 text-red-400"></i><span id="header-date">Minggu, 29 November 2026</span></span>
-      <span class="text-slate-600 hidden sm:inline">|</span>
-      <span class="inline-flex items-center gap-1.5 font-semibold text-amber-300 tabular-nums"><i data-lucide="clock" class="w-3.5 h-3.5"></i><span id="header-clock">15:10:00 WITA</span></span>
-      <span class="text-slate-600 hidden md:inline">|</span>
       <span class="hidden md:inline-flex items-center gap-1.5 text-slate-300"><i data-lucide="map-pin" class="w-3.5 h-3.5 text-red-400"></i>Balikpapan, Kalimantan Timur • 30°C Cerah</span>
     </div>
     <div class="flex items-center gap-3">
       <button onclick="openEditorialInfoModal()" class="hidden sm:inline-flex items-center gap-1 text-slate-300 hover:text-white transition-colors"><i data-lucide="shield-check" class="w-3.5 h-3.5 text-emerald-400"></i><span>Redaksi & Pedoman Siber</span></button>
       <span class="text-slate-700 hidden sm:inline">|</span>
-      <button id="toggle-workspace-btn" onclick="toggleWorkspace()" class="inline-flex items-center gap-1.5 bg-editorial-crimson hover:bg-editorial-crimsonHover text-white font-bold px-3 py-1 rounded-md shadow-sm transition-all">
+      <button id="toggle-workspace-btn" onclick="toggleWorkspace()" class="dev-only inline-flex items-center gap-1.5 bg-editorial-crimson hover:bg-editorial-crimsonHover text-white font-bold px-3 py-1 rounded-md shadow-sm transition-all">
         <i data-lucide="lock" class="w-3.5 h-3.5"></i><span id="toggle-workspace-label">Dapur Admin</span>
       </button>
       <button onclick="devLogout()" class="dev-only text-slate-300 hover:text-white font-semibold">Logout</button>
@@ -478,7 +474,7 @@ body:not(.is-dev) .dev-only { display:none !important; }
     <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-12 gap-8 pb-10 border-b border-slate-800">
       <div class="lg:col-span-5 space-y-3.5">
         <div class="inline-block bg-white rounded-xl p-2 shadow-sm">
-          <img data-logo alt="Logo DERUKALTIM-News" class="h-16 w-auto">
+          <img data-logo onclick="secretTap()" alt="Logo DERUKALTIM-News" class="h-16 w-auto">
         </div>
         <p class="text-xs sm:text-sm text-slate-400 leading-relaxed">Jendela Informasi Kalimantan Timur & Nusantara. Menyajikan berita terverifikasi, mendalam, dan berimbang dari Balikpapan, Penajam Paser Utara, hingga kawasan penyangga IKN.</p>
         <div class="text-xs text-slate-400 space-y-1 pt-1">
@@ -694,6 +690,14 @@ async function devLogin() {
     if ((res.user.email || "").toLowerCase() !== DEV_EMAIL) { await fbAuth.signOut(); showToast("Akun ini bukan developer.", "error"); }
   } catch (e) { showToast("Login dibatalkan atau gagal.", "error"); }
 }
+// Login rahasia: ketuk logo di footer 5x dalam 2 detik
+let _secretTap = 0, _secretTimer = null;
+function secretTap() {
+  if (isDeveloper) return;
+  _secretTap++; clearTimeout(_secretTimer);
+  _secretTimer = setTimeout(() => { _secretTap = 0; }, 2000);
+  if (_secretTap >= 5) { _secretTap = 0; devLogin(); }
+}
 function devLogout() { if (fbAuth) fbAuth.signOut(); switchWorkspaceMode("portal"); }
 
 // ---------- DATABASE ----------
@@ -702,6 +706,7 @@ function initDatabase() {
   if (!FB_READY) return;
   firebase.initializeApp(FIREBASE_CONFIG);
   fbAuth = firebase.auth(); fbDb = firebase.firestore();
+  fbAuth.setPersistence(firebase.auth.Auth.Persistence.LOCAL).catch(() => {});
   // Login tersimpan otomatis di browser (tidak logout walau tutup/buka web)
   fbAuth.onAuthStateChanged(u => {
     isDeveloper = !!u && (u.email || "").toLowerCase() === DEV_EMAIL;
@@ -745,6 +750,7 @@ async function persistDatabase() {
 }
 function startRealtimeClock() {
   const el = document.getElementById("header-clock");
+  if (!el) return;
   const u = () => { const n = new Date(), p = v => String(v).padStart(2,"0"); el.textContent = `${p(n.getHours())}:${p(n.getMinutes())}:${p(n.getSeconds())} WITA`; };
   u(); setInterval(u, 1000);
 }
