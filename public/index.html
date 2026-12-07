@@ -517,7 +517,7 @@ const FIREBASE_CONFIG = {
 };
 const DEV_EMAIL = "uyundaro67@gmail.com";
 // Batas ukuran file foto saat upload (MB). Ubah angka ini jika ingin batas lain.
-const MAX_PHOTO_MB = 2;
+const MAX_PHOTO_MB = 5;
 // Batas ukuran foto setelah dikompres (karakter), agar aman di bawah batas 1 MB per dokumen Firestore.
 const MAX_DATAURL_CHARS = 700000;
 const DEFAULT_REDAKSI_NAME = "DERUKALTIM-News";
@@ -1081,6 +1081,11 @@ function initAds() {
   fbDb.collection("ads").onSnapshot(snap => {
     ads = snap.docs.map(d => d.data()).filter(a => a && a.slot >= 1 && a.slot <= MAX_AD_SLOTS);
     renderAds(); renderCmsAds();
+    if (!window._adLinkDone) {
+      const n = parseInt(new URLSearchParams(location.search).get("iklan"), 10);
+      if (!n) window._adLinkDone = true;
+      else if (adBySlot(n) && adActive(adBySlot(n))) { window._adLinkDone = true; openAdModal(n); }
+    }
   }, err => console.error("Firestore ads:", err));
 }
 function renderAds() {
@@ -1097,8 +1102,10 @@ function renderAds() {
   g.innerHTML = h; lucide.createIcons();
 }
 function adEmptyClick(n) { if (!isDeveloper) return; switchWorkspaceMode("cms"); switchCmsTab("ads"); document.getElementById("ad-slot").value = n; }
+let currentAdSlot = null;
 function openAdModal(n) {
   const a = adBySlot(n); if (!a) return;
+  currentAdSlot = n;
   const $ = id => document.getElementById(id);
   $("ad-modal-img").src = a.image; $("ad-modal-title").textContent = a.title;
   $("ad-modal-advertiser").textContent = a.advertiser ? "Pengiklan: " + a.advertiser : "";
@@ -1108,8 +1115,23 @@ function openAdModal(n) {
   const wa = (a.wa || "").replace(/\D/g, "").replace(/^0/, "62");
   if (wa) act += `<a href="https://wa.me/${wa}" target="_blank" rel="noopener" class="inline-flex items-center gap-1.5 bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold px-4 py-2.5 rounded-lg">Hubungi via WhatsApp</a>`;
   if (/^https?:\/\//i.test(a.link || "")) act += `<a href="${escapeHtml(a.link)}" target="_blank" rel="noopener sponsored" class="inline-flex items-center gap-1.5 bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-bold px-4 py-2.5 rounded-lg">Kunjungi Website</a>`;
+  act += `<button onclick="shareAd('wa')" class="inline-flex items-center gap-1.5 bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-200 text-xs font-bold px-3 py-2.5 rounded-lg">Bagikan WhatsApp</button>`;
+  act += `<button onclick="shareAd('fb')" class="inline-flex items-center gap-1.5 bg-blue-50 hover:bg-blue-100 text-blue-800 border border-blue-200 text-xs font-bold px-3 py-2.5 rounded-lg">Facebook</button>`;
+  act += `<button onclick="shareAd('copy')" class="inline-flex items-center gap-1.5 bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-bold px-3 py-2.5 rounded-lg">Salin Tautan</button>`;
   $("ad-modal-actions").innerHTML = act;
   $("ad-modal").classList.remove("hidden"); lucide.createIcons();
+}
+async function shareAd(mode) {
+  const a = currentAdSlot && adBySlot(currentAdSlot);
+  if (!a) { showToast("Iklan tidak ditemukan.", "error"); return; }
+  const link = `${window.location.origin}/share?ad=${currentAdSlot}`;
+  if (mode === "wa") { window.open(`https://wa.me/?text=${encodeURIComponent(a.title + " — " + link)}`, "_blank", "noopener"); return; }
+  if (mode === "fb") { window.open(`https://www.facebook.com/sharer/sharer.php?u=${encodeURIComponent(link)}`, "_blank", "noopener,width=600,height=500"); return; }
+  try {
+    if (navigator.clipboard && window.isSecureContext) await navigator.clipboard.writeText(link);
+    else { const t = document.createElement("input"); t.value = link; document.body.appendChild(t); t.select(); document.execCommand("copy"); document.body.removeChild(t); }
+    showToast("Tautan iklan berhasil disalin!", "success");
+  } catch (e) { showToast("Gagal menyalin tautan.", "error"); }
 }
 function closeAdModal() { document.getElementById("ad-modal").classList.add("hidden"); }
 document.addEventListener("keydown", e => { if (e.key === "Escape") closeAdModal(); });
