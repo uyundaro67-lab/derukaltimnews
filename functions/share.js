@@ -1,15 +1,14 @@
 const PROJECT_ID = "nusantara-news-project";
 const KOLEKSI = "articles";
+const SITE = "https://derukaltimnews.netlify.app";
 
 const esc = (s) => String(s || "")
   .replace(/&/g, "&amp;").replace(/</g, "&lt;")
   .replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 
-export async function onRequest(context) {
-  const url = new URL(context.request.url);
-  const SITE = url.origin; // otomatis ikut alamat web (pages.dev atau domain sendiri)
-  const q = url.searchParams;
-  const id = (q.get("id") || "").split("/")[0].replace(/[^\w-]/g, "");
+exports.handler = async (event) => {
+  const q = event.queryStringParameters || {};
+  const id = (q.id || "").split("/")[0].replace(/[^\w-]/g, "");
 
   let judul = "DERUKALTIM-News";
   let teras = "Berita terbaru dari Kalimantan Timur dan Nusantara";
@@ -32,24 +31,26 @@ export async function onRequest(context) {
     }
   } catch (e) {}
 
-  // Foto unggahan galeri tersimpan sebagai base64: sajikan sebagai gambar
-  if (q.get("img") === "1") {
-    const m = /^data:(image\/[\w.+-]+);base64,([\s\S]+)$/.exec(fotoData);
+  // Foto yang diunggah dari galeri tersimpan sebagai base64: sajikan sebagai gambar
+  if (q.img === "1") {
+    const m = /^data:(image\/[\w.+-]+);base64,(.+)$/s.exec(fotoData);
     if (m) {
-      const bin = atob(m[2]);
-      const bytes = Uint8Array.from(bin, (c) => c.charCodeAt(0));
-      return new Response(bytes, {
+      return {
+        statusCode: 200,
         headers: { "Content-Type": m[1], "Cache-Control": "public, max-age=86400" },
-      });
+        body: m[2],
+        isBase64Encoded: true,
+      };
     }
-    return Response.redirect(foto, 302);
+    return { statusCode: 302, headers: { Location: foto }, body: "" };
   }
 
-  const linkBagi = `${SITE}/share?id=${id}`;
+  const linkBagi = `${SITE}/.netlify/functions/share?id=${id}`;
   if (fotoData) foto = `${linkBagi}&img=1`;
   const tujuan = `${SITE}/?berita=${id}`;
 
-  // Tanpa meta refresh: crawler Facebook bisa mengikutinya lalu membaca halaman utama.
+  // Catatan: TIDAK memakai meta refresh. Crawler Facebook bisa mengikutinya lalu
+  // membaca halaman utama (berita lain). Pengunjung manusia tetap diarahkan lewat JavaScript.
   const html = `<!DOCTYPE html>
 <html lang="id"><head><meta charset="utf-8">
 <title>${esc(judul)}</title>
@@ -67,7 +68,9 @@ export async function onRequest(context) {
 <a href="${tujuan}">Buka berita</a>
 </body></html>`;
 
-  return new Response(html, {
+  return {
+    statusCode: 200,
     headers: { "Content-Type": "text/html; charset=utf-8" },
-  });
-}
+    body: html,
+  };
+};
