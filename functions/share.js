@@ -1,14 +1,15 @@
 const PROJECT_ID = "nusantara-news-project";
 const KOLEKSI = "articles";
-const SITE = "https://derukaltimnews.netlify.app";
 
 const esc = (s) => String(s || "")
   .replace(/&/g, "&amp;").replace(/</g, "&lt;")
   .replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 
-exports.handler = async (event) => {
-  const q = event.queryStringParameters || {};
-  const id = (q.id || "").split("/")[0].replace(/[^\w-]/g, "");
+export async function onRequestGet({ request }) {
+  const url = new URL(request.url);
+  const SITE = url.origin;
+  const id = (url.searchParams.get("id") || "")
+    .split("/")[0].replace(/[^\w-]/g, "");
 
   let judul = "DERUKALTIM-News";
   let teras = "Berita terbaru dari Kalimantan Timur dan Nusantara";
@@ -31,26 +32,28 @@ exports.handler = async (event) => {
     }
   } catch (e) {}
 
-  // Foto yang diunggah dari galeri tersimpan sebagai base64: sajikan sebagai gambar
-  if (q.img === "1") {
+  // Foto dari galeri (base64): sajikan sebagai gambar
+  if (url.searchParams.get("img") === "1") {
     const m = /^data:(image\/[\w.+-]+);base64,(.+)$/s.exec(fotoData);
     if (m) {
-      return {
-        statusCode: 200,
-        headers: { "Content-Type": m[1], "Cache-Control": "public, max-age=86400" },
-        body: m[2],
-        isBase64Encoded: true,
-      };
+      const bin = atob(m[2]);
+      const bytes = new Uint8Array(bin.length);
+      for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+      return new Response(bytes, {
+        status: 200,
+        headers: {
+          "Content-Type": m[1],
+          "Cache-Control": "public, max-age=86400",
+        },
+      });
     }
-    return { statusCode: 302, headers: { Location: foto }, body: "" };
+    return Response.redirect(foto, 302);
   }
 
-  const linkBagi = `${SITE}/.netlify/functions/share?id=${id}`;
+  const linkBagi = `${SITE}/share?id=${id}`;
   if (fotoData) foto = `${linkBagi}&img=1`;
   const tujuan = `${SITE}/?berita=${id}`;
 
-  // Catatan: TIDAK memakai meta refresh. Crawler Facebook bisa mengikutinya lalu
-  // membaca halaman utama (berita lain). Pengunjung manusia tetap diarahkan lewat JavaScript.
   const html = `<!DOCTYPE html>
 <html lang="id"><head><meta charset="utf-8">
 <title>${esc(judul)}</title>
@@ -68,9 +71,8 @@ exports.handler = async (event) => {
 <a href="${tujuan}">Buka berita</a>
 </body></html>`;
 
-  return {
-    statusCode: 200,
+  return new Response(html, {
+    status: 200,
     headers: { "Content-Type": "text/html; charset=utf-8" },
-    body: html,
-  };
-};
+  });
+  }
