@@ -451,16 +451,31 @@ body:not(.is-dev) .dev-only { display:none !important; }
     <div class="bg-white w-full max-w-2xl rounded-3xl shadow-2xl border border-slate-200 p-6 sm:p-8 relative">
       <div class="flex items-center justify-between pb-4 mb-5 border-b border-slate-200">
         <div class="flex items-center gap-2.5"><span class="w-2 h-6 bg-editorial-crimson rounded-sm"></span><h2 class="font-serif font-bold text-xl text-editorial-slate">Susunan Redaksi & Pedoman Media Siber</h2></div>
-        <button onclick="closeEditorialInfoModal()" class="w-8 h-8 rounded-full bg-slate-100 hover:bg-red-100 hover:text-editorial-crimson flex items-center justify-center"><i data-lucide="x" class="w-4 h-4"></i></button>
-      </div>
-      <div class="space-y-4 text-xs sm:text-sm text-slate-700 leading-relaxed">
-        <div class="bg-slate-50 p-4 rounded-2xl border border-slate-200 space-y-1.5">
-          <p><strong class="text-editorial-slate">Penerbit:</strong> PT DERUKALTIM News Media</p>
-          <p><strong class="text-editorial-slate">Pemimpin Redaksi / Penanggung Jawab:</strong> Yun Darojatun</p>
-          <p><strong class="text-editorial-slate">Redaktur Pelaksana & Liputan Daerah:</strong> Heriyanto, Rizky Pratama, Siti Rahmawati</p>
-          <p><strong class="text-editorial-slate">Email Redaksi:</strong> uyundaro67@gmail.com</p>
+        <div class="flex items-center gap-2">
+          <button onclick="toggleRedaksiEdit()" title="Edit (khusus developer)" class="dev-only w-8 h-8 rounded-full bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200 flex items-center justify-center"><i data-lucide="pencil" class="w-4 h-4"></i></button>
+          <button onclick="closeEditorialInfoModal()" class="w-8 h-8 rounded-full bg-slate-100 hover:bg-red-100 hover:text-editorial-crimson flex items-center justify-center"><i data-lucide="x" class="w-4 h-4"></i></button>
         </div>
-        <p><strong>Pedoman Media Siber:</strong> Kemerdekaan berpendapat, kemerdekaan berekspresi, dan kemerdekaan pers adalah hak asasi manusia yang dilindungi Pancasila, Undang-Undang Dasar 1945, dan Deklarasi Universal Hak Asasi Manusia PBB. Seluruh wartawan <strong>DERUKALTIM-News</strong> dibekali kartu pers resmi dan wajib menaati Kode Etik Jurnalistik Dewan Pers.</p>
+      </div>
+      <div id="red-view" class="space-y-4 text-xs sm:text-sm text-slate-700 leading-relaxed">
+        <div class="bg-slate-50 p-4 rounded-2xl border border-slate-200 space-y-1.5">
+          <p><strong class="text-editorial-slate">Penerbit:</strong> <span id="red-penerbit">PT DERUKALTIM News Media</span></p>
+          <p><strong class="text-editorial-slate">Pemimpin Redaksi / Penanggung Jawab:</strong> <span id="red-pemred">Yun Darojatun</span></p>
+          <p><strong class="text-editorial-slate">Redaktur Pelaksana & Liputan Daerah:</strong> <span id="red-redaktur">Heriyanto, Rizky Pratama, Siti Rahmawati</span></p>
+          <p><strong class="text-editorial-slate">Email Redaksi:</strong> <span id="red-email">uyundaro67@gmail.com</span></p>
+        </div>
+        <p><strong>Pedoman Media Siber:</strong> <span id="red-pedoman">Kemerdekaan berpendapat, kemerdekaan berekspresi, dan kemerdekaan pers adalah hak asasi manusia yang dilindungi Pancasila, Undang-Undang Dasar 1945, dan Deklarasi Universal Hak Asasi Manusia PBB. Seluruh wartawan <strong>DERUKALTIM-News</strong> dibekali kartu pers resmi dan wajib menaati Kode Etik Jurnalistik Dewan Pers.</span></p>
+      </div>
+      <div id="red-edit" class="hidden space-y-3 text-xs font-bold text-slate-700">
+        <label class="block">Penerbit<input id="re-penerbit" type="text" class="mt-1 w-full px-3 py-2.5 border border-slate-300 rounded-xl text-sm font-normal"></label>
+        <label class="block">Pemimpin Redaksi / Penanggung Jawab<input id="re-pemred" type="text" class="mt-1 w-full px-3 py-2.5 border border-slate-300 rounded-xl text-sm font-normal"></label>
+        <label class="block">Redaktur Pelaksana & Liputan Daerah<input id="re-redaktur" type="text" class="mt-1 w-full px-3 py-2.5 border border-slate-300 rounded-xl text-sm font-normal"></label>
+        <label class="block">Email Redaksi<input id="re-email" type="text" class="mt-1 w-full px-3 py-2.5 border border-slate-300 rounded-xl text-sm font-normal"></label>
+        <label class="block">Pedoman Media Siber<textarea id="re-pedoman" rows="6" class="mt-1 w-full px-3 py-2.5 border border-slate-300 rounded-xl text-sm font-normal"></textarea></label>
+        <div class="flex flex-wrap gap-3 pt-1">
+          <button onclick="saveRedaksi()" class="bg-editorial-crimson hover:bg-red-800 text-white text-xs font-bold px-5 py-3 rounded-xl">Simpan</button>
+          <button onclick="toggleRedaksiEdit()" class="bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-bold px-5 py-3 rounded-xl">Batal</button>
+          <button onclick="resetRedaksi()" class="bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-bold px-5 py-3 rounded-xl">Kembalikan ke Awal</button>
+        </div>
       </div>
     </div>
   </div>
@@ -1120,6 +1135,40 @@ async function resetFooter() {
   catch (e) { showToast("Gagal mengembalikan footer.", "error"); }
 }
 
+
+// ---------- SUSUNAN REDAKSI (bisa diedit developer) ----------
+const RED_IDS = { penerbit: "red-penerbit", pemred: "red-pemred", redaktur: "red-redaktur", email: "red-email", pedoman: "red-pedoman" };
+const RED_FORM = { penerbit: "re-penerbit", pemred: "re-pemred", redaktur: "re-redaktur", email: "re-email", pedoman: "re-pedoman" };
+const RED_DEFAULT_HTML = {};
+Object.keys(RED_IDS).forEach(k => { const el = document.getElementById(RED_IDS[k]); RED_DEFAULT_HTML[k] = el ? el.innerHTML : ""; });
+function applyRedaksi(d) {
+  Object.keys(RED_IDS).forEach(k => {
+    const el = document.getElementById(RED_IDS[k]); if (!el) return;
+    if (d && typeof d[k] === "string" && d[k].trim()) el.textContent = d[k];
+    else el.innerHTML = RED_DEFAULT_HTML[k];
+  });
+}
+function toggleRedaksiEdit() {
+  if (!requireDev()) return;
+  const ed = document.getElementById("red-edit"), vw = document.getElementById("red-view");
+  const opening = ed.classList.contains("hidden");
+  if (opening) Object.keys(RED_IDS).forEach(k => { document.getElementById(RED_FORM[k]).value = document.getElementById(RED_IDS[k]).textContent; });
+  ed.classList.toggle("hidden", !opening); vw.classList.toggle("hidden", opening);
+}
+async function saveRedaksi() {
+  if (!requireDev() || !fbDb) return;
+  const d = {};
+  Object.keys(RED_FORM).forEach(k => { d[k] = document.getElementById(RED_FORM[k]).value.trim(); });
+  try { await fbDb.collection("ads").doc("_redaksi").set(d); showToast("Susunan redaksi tersimpan.", "success"); toggleRedaksiEdit(); }
+  catch (e) { showToast(e && e.code === "permission-denied" ? "Ditolak aturan Firestore: izin tulis koleksi \"ads\" diperlukan." : "Gagal menyimpan.", "error"); }
+}
+async function resetRedaksi() {
+  if (!requireDev() || !fbDb) return;
+  if (!confirm("Kembalikan susunan redaksi ke teks awal?")) return;
+  try { await fbDb.collection("ads").doc("_redaksi").delete(); showToast("Dikembalikan ke awal.", "success"); toggleRedaksiEdit(); }
+  catch (e) { showToast("Gagal mengembalikan.", "error"); }
+}
+
 // ---------- IKLAN ----------
 const MAX_AD_SLOTS = 4;
 let ads = [];
@@ -1133,6 +1182,8 @@ function initAds() {
     ads = snap.docs.map(d => d.data()).filter(a => a && a.slot >= 1 && a.slot <= MAX_AD_SLOTS);
     const fd = snap.docs.find(d => d.id === "_footer");
     applyFooter(fd ? fd.data() : null);
+    const rd = snap.docs.find(d => d.id === "_redaksi");
+    applyRedaksi(rd ? rd.data() : null);
     renderAds(); renderCmsAds();
     if (window._adHead) { const cur = adBySlot(window._adHead); if (!cur || !adActive(cur)) closeAdHeadline(); else renderPortalView(); }
     if (!window._adLinkDone) {
