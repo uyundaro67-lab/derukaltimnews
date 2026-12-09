@@ -426,6 +426,22 @@ body:not(.is-dev) .dev-only { display:none !important; }
       <p class="text-xs sm:text-sm text-slate-600 leading-relaxed">Mengembalikan seluruh artikel ke 8 berita kurasi awal DERUKALTIM-News.</p>
       <div class="pt-2"><button onclick="restoreInitialArticles()" class="bg-red-50 hover:bg-red-100 text-editorial-crimson border border-red-200 text-xs font-bold px-4 py-3 rounded-xl inline-flex items-center gap-2 transition-colors"><i data-lucide="refresh-cw" class="w-4 h-4"></i><span>Reset ke Data Awal</span></button></div>
     </div>
+    <div class="md:col-span-2 bg-white rounded-2xl sm:rounded-3xl border border-editorial-border p-6 sm:p-8 shadow-sm space-y-4">
+      <div class="w-11 h-11 rounded-xl bg-amber-50 text-amber-700 flex items-center justify-center"><i data-lucide="panel-bottom" class="w-6 h-6"></i></div>
+      <h2 class="font-serif font-bold text-xl text-editorial-slate">Ubah Footer Situs</h2>
+      <p class="text-xs sm:text-sm text-slate-600 leading-relaxed">Teks di bagian paling bawah situs. Perubahan tampil untuk semua pengunjung setelah disimpan.</p>
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+        <label class="md:col-span-2 block text-xs font-bold text-slate-700">Deskripsi Portal<textarea id="ft-desc" rows="3" class="mt-1 w-full px-3 py-2.5 border border-slate-300 rounded-xl text-sm font-normal"></textarea></label>
+        <label class="block text-xs font-bold text-slate-700">Email Redaksi<input id="ft-email-redaksi" type="text" class="mt-1 w-full px-3 py-2.5 border border-slate-300 rounded-xl text-sm font-normal"></label>
+        <label class="block text-xs font-bold text-slate-700">Email Iklan & Kerja Sama<input id="ft-email-iklan" type="text" class="mt-1 w-full px-3 py-2.5 border border-slate-300 rounded-xl text-sm font-normal"></label>
+        <label class="block text-xs font-bold text-slate-700">Teks Hak Cipta<input id="ft-copy" type="text" class="mt-1 w-full px-3 py-2.5 border border-slate-300 rounded-xl text-sm font-normal"></label>
+        <label class="block text-xs font-bold text-slate-700">Teks Edisi<input id="ft-edisi" type="text" class="mt-1 w-full px-3 py-2.5 border border-slate-300 rounded-xl text-sm font-normal"></label>
+      </div>
+      <div class="pt-1 flex flex-wrap gap-3">
+        <button onclick="saveFooter()" class="bg-editorial-crimson hover:bg-red-800 text-white text-xs font-bold px-5 py-3 rounded-xl transition-colors">Simpan Footer</button>
+        <button onclick="resetFooter()" class="bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-bold px-5 py-3 rounded-xl transition-colors">Kembalikan ke Awal</button>
+      </div>
+    </div>
   </div>
 </section>
 
@@ -476,9 +492,9 @@ body:not(.is-dev) .dev-only { display:none !important; }
         <div class="inline-block bg-white rounded-xl p-2 shadow-sm">
           <img data-logo onclick="secretTap()" alt="Logo DERUKALTIM-News" class="h-16 w-auto">
         </div>
-        <p class="text-xs sm:text-sm text-slate-400 leading-relaxed">Jendela Informasi Kalimantan Timur & Nusantara. Menyajikan berita terverifikasi, mendalam, dan berimbang dari Balikpapan, Penajam Paser Utara, hingga kawasan penyangga IKN.</p>
+        <p id="footer-desc" class="text-xs sm:text-sm text-slate-400 leading-relaxed">Jendela Informasi Kalimantan Timur & Nusantara. Menyajikan berita terverifikasi, mendalam, dan berimbang dari Balikpapan, Penajam Paser Utara, hingga kawasan penyangga IKN.</p>
         <div class="text-xs text-slate-400 space-y-1 pt-1">
-          <p><strong class="text-slate-200">Kontak Redaksi:</strong> uyundaro67@gmail.com • <strong class="text-slate-200">Iklan & Kerja Sama:</strong> iklan@derukaltimnews.com</p>
+          <p><strong class="text-slate-200">Kontak Redaksi:</strong> <span id="footer-email-redaksi">uyundaro67@gmail.com</span> • <strong class="text-slate-200">Iklan & Kerja Sama:</strong> <span id="footer-email-iklan">iklan@derukaltimnews.com</span></p>
         </div>
       </div>
       <div class="lg:col-span-4">
@@ -495,8 +511,8 @@ body:not(.is-dev) .dev-only { display:none !important; }
       </div>
     </div>
     <div class="pt-6 flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-slate-500">
-      <p>&copy; 2026 PT DERUKALTIM News Media (DERUKALTIM-News). Hak Cipta Dilindungi Undang-Undang.</p>
-      <p>Edisi Balikpapan & Penajam Paser Utara</p>
+      <p id="footer-copy">&copy; 2026 PT DERUKALTIM News Media (DERUKALTIM-News). Hak Cipta Dilindungi Undang-Undang.</p>
+      <p id="footer-edisi">Edisi Balikpapan & Penajam Paser Utara</p>
     </div>
   </div>
 </footer>
@@ -777,6 +793,7 @@ function switchCmsTab(tabName) {
   });
   if (tabName === "manage") renderCmsManageTable();
   if (tabName === "ads") renderCmsAds();
+  if (tabName === "settings") fillFooterForm();
   lucide.createIcons();
 }
 
@@ -885,6 +902,7 @@ function renderHeroAndSubHeadlines(pub) {
       </div>
     </div>
   </article>`;
+  { const adA = window._adHead && adBySlot(window._adHead); if (adA && adActive(adA)) document.getElementById("hero-lead-slot").innerHTML = adHeroHtml(window._adHead, adA); }
   let subs = pub.filter(a => a.id !== main.id && a.placement === "pilihan");
   if (subs.length < 3) subs = [...subs, ...pub.filter(a => a.id !== main.id && !subs.includes(a))];
   document.getElementById("sub-headline-grid").innerHTML = subs.slice(0, 3).map(i => `
@@ -1069,6 +1087,39 @@ async function shareViaInstagram() {
   window.open("https://www.instagram.com/", "_blank", "noopener");
 }
 
+
+// ---------- FOOTER (bisa diubah developer) ----------
+const FOOTER_IDS = { desc: "footer-desc", emailRedaksi: "footer-email-redaksi", emailIklan: "footer-email-iklan", copy: "footer-copy", edisi: "footer-edisi" };
+const FOOTER_FORM = { desc: "ft-desc", emailRedaksi: "ft-email-redaksi", emailIklan: "ft-email-iklan", copy: "ft-copy", edisi: "ft-edisi" };
+const FOOTER_DEFAULT = {};
+Object.keys(FOOTER_IDS).forEach(k => { const el = document.getElementById(FOOTER_IDS[k]); FOOTER_DEFAULT[k] = el ? el.textContent : ""; });
+function applyFooter(d) {
+  Object.keys(FOOTER_IDS).forEach(k => {
+    const el = document.getElementById(FOOTER_IDS[k]); if (!el) return;
+    const v = d && typeof d[k] === "string" && d[k].trim() ? d[k] : FOOTER_DEFAULT[k];
+    el.textContent = v;
+  });
+}
+function fillFooterForm() {
+  Object.keys(FOOTER_IDS).forEach(k => {
+    const f = document.getElementById(FOOTER_FORM[k]), el = document.getElementById(FOOTER_IDS[k]);
+    if (f && el) f.value = el.textContent;
+  });
+}
+async function saveFooter() {
+  if (!requireDev() || !fbDb) return;
+  const d = {};
+  Object.keys(FOOTER_FORM).forEach(k => { d[k] = document.getElementById(FOOTER_FORM[k]).value.trim(); });
+  try { await fbDb.collection("ads").doc("_footer").set(d); showToast("Footer tersimpan.", "success"); }
+  catch (e) { showToast(e && e.code === "permission-denied" ? "Ditolak aturan Firestore: izin tulis koleksi \"ads\" diperlukan." : "Gagal menyimpan footer.", "error"); }
+}
+async function resetFooter() {
+  if (!requireDev() || !fbDb) return;
+  if (!confirm("Kembalikan footer ke teks awal?")) return;
+  try { await fbDb.collection("ads").doc("_footer").delete(); showToast("Footer dikembalikan.", "success"); setTimeout(fillFooterForm, 400); }
+  catch (e) { showToast("Gagal mengembalikan footer.", "error"); }
+}
+
 // ---------- IKLAN ----------
 const MAX_AD_SLOTS = 4;
 let ads = [];
@@ -1080,7 +1131,10 @@ function initAds() {
   if (!fbDb) return;
   fbDb.collection("ads").onSnapshot(snap => {
     ads = snap.docs.map(d => d.data()).filter(a => a && a.slot >= 1 && a.slot <= MAX_AD_SLOTS);
+    const fd = snap.docs.find(d => d.id === "_footer");
+    applyFooter(fd ? fd.data() : null);
     renderAds(); renderCmsAds();
+    if (window._adHead) { const cur = adBySlot(window._adHead); if (!cur || !adActive(cur)) closeAdHeadline(); else renderPortalView(); }
     if (!window._adLinkDone) {
       const n = parseInt(new URLSearchParams(location.search).get("iklan"), 10);
       if (!n) window._adLinkDone = true;
@@ -1105,21 +1159,46 @@ function adEmptyClick(n) { if (!isDeveloper) return; switchWorkspaceMode("cms");
 let currentAdSlot = null;
 function openAdModal(n) {
   const a = adBySlot(n); if (!a) return;
-  currentAdSlot = n;
-  const $ = id => document.getElementById(id);
-  $("ad-modal-img").src = a.image; $("ad-modal-title").textContent = a.title;
-  $("ad-modal-advertiser").textContent = a.advertiser ? "Pengiklan: " + a.advertiser : "";
-  $("ad-modal-desc").textContent = a.desc || "";
-  $("ad-modal-until").textContent = a.until ? "Tayang hingga " + a.until.split("-").reverse().join("/") : "";
-  let act = "";
+  currentAdSlot = n; window._adHead = n;
+  try { closeArticleOverlay(); } catch (e) {}
+  try { history.replaceState(null, "", "?iklan=" + n); } catch (e) {}
+  resetAllFilters(); switchWorkspaceMode("portal");
+  window.scrollTo({ top: 0, behavior: "smooth" });
+}
+function closeAdHeadline() {
+  window._adHead = null;
+  try { history.replaceState(null, "", location.pathname); } catch (e) {}
+  renderPortalView();
+}
+function adHeroHtml(n, a) {
   const wa = (a.wa || "").replace(/\D/g, "").replace(/^0/, "62");
+  let act = "";
   if (wa) act += `<a href="https://wa.me/${wa}" target="_blank" rel="noopener" class="inline-flex items-center gap-1.5 bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold px-4 py-2.5 rounded-lg">Hubungi via WhatsApp</a>`;
   if (/^https?:\/\//i.test(a.link || "")) act += `<a href="${escapeHtml(a.link)}" target="_blank" rel="noopener sponsored" class="inline-flex items-center gap-1.5 bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-bold px-4 py-2.5 rounded-lg">Kunjungi Website</a>`;
   act += `<button onclick="shareAd('wa')" class="inline-flex items-center gap-1.5 bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-200 text-xs font-bold px-3 py-2.5 rounded-lg">Bagikan WhatsApp</button>`;
   act += `<button onclick="shareAd('fb')" class="inline-flex items-center gap-1.5 bg-blue-50 hover:bg-blue-100 text-blue-800 border border-blue-200 text-xs font-bold px-3 py-2.5 rounded-lg">Facebook</button>`;
   act += `<button onclick="shareAd('copy')" class="inline-flex items-center gap-1.5 bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-bold px-3 py-2.5 rounded-lg">Salin Tautan</button>`;
-  $("ad-modal-actions").innerHTML = act;
-  $("ad-modal").classList.remove("hidden"); lucide.createIcons();
+  const until = a.until ? "Tayang hingga " + a.until.split("-").reverse().join("/") : "";
+  return `
+  <article class="bg-white rounded-2xl border border-editorial-border overflow-hidden shadow-sm">
+    <div class="relative aspect-video w-full bg-slate-900 overflow-hidden">
+      <img src="${escapeHtml(a.image)}" alt="${escapeHtml(a.title)}" onerror="this.src='https://placehold.co/1200x675/0F172A/FFFFFF?text=Iklan'" class="w-full h-full object-cover">
+      <div class="absolute inset-0 bg-gradient-to-t from-slate-950/75 via-transparent to-transparent"></div>
+      <div class="absolute top-3.5 left-3.5 flex items-center gap-2">
+        <span class="bg-amber-500 text-white text-[11px] font-extrabold uppercase tracking-wider px-2.5 py-1 rounded shadow">Iklan</span>
+        ${a.advertiser ? `<span class="bg-editorial-slate/90 text-white text-[11px] font-bold px-2.5 py-1 rounded">${escapeHtml(a.advertiser)}</span>` : ""}
+      </div>
+    </div>
+    <div class="p-5 sm:p-7">
+      <h1 class="font-serif font-black text-xl sm:text-3xl text-editorial-slate leading-snug mb-2.5">${escapeHtml(a.title)}</h1>
+      <p class="text-slate-600 text-sm leading-relaxed whitespace-pre-line mb-4">${escapeHtml(a.desc || "")}</p>
+      <div class="flex flex-wrap gap-2 mb-4">${act}</div>
+      <div class="pt-3.5 border-t border-slate-100 flex flex-wrap items-center justify-between gap-2 text-xs text-slate-500">
+        <span>${escapeHtml(until)}</span>
+        <button onclick="closeAdHeadline()" class="font-bold text-editorial-crimson hover:underline">&larr; Kembali ke headline berita</button>
+      </div>
+    </div>
+  </article>`;
 }
 async function shareAd(mode) {
   const a = currentAdSlot && adBySlot(currentAdSlot);
