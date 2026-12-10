@@ -460,22 +460,22 @@ body:not(.is-dev) .dev-only { display:none !important; }
         <div class="bg-slate-50 p-4 rounded-2xl border border-slate-200 space-y-1.5">
           <p><strong class="text-editorial-slate">Penerbit:</strong> <span id="red-penerbit">PT DERUKALTIM News Media</span></p>
           <p><strong class="text-editorial-slate">Pemimpin Redaksi / Penanggung Jawab:</strong> <span id="red-pemred">Yun Darojatun</span></p>
+          <div id="red-extra" class="space-y-1.5"></div>
           <p><strong class="text-editorial-slate">Redaktur Pelaksana & Liputan Daerah:</strong> <span id="red-redaktur">Heriyanto, Rizky Pratama, Siti Rahmawati</span></p>
           <p><strong class="text-editorial-slate">Email Redaksi:</strong> <span id="red-email">uyundaro67@gmail.com</span></p>
-          <div id="red-extra" class="space-y-1.5"></div>
         </div>
         <p><strong>Pedoman Media Siber:</strong> <span id="red-pedoman">Kemerdekaan berpendapat, kemerdekaan berekspresi, dan kemerdekaan pers adalah hak asasi manusia yang dilindungi Pancasila, Undang-Undang Dasar 1945, dan Deklarasi Universal Hak Asasi Manusia PBB. Seluruh wartawan <strong>DERUKALTIM-News</strong> dibekali kartu pers resmi dan wajib menaati Kode Etik Jurnalistik Dewan Pers.</span></p>
       </div>
       <div id="red-edit" class="hidden space-y-3 text-xs font-bold text-slate-700">
         <label class="block">Penerbit<input id="re-penerbit" type="text" class="mt-1 w-full px-3 py-2.5 border border-slate-300 rounded-xl text-sm font-normal"></label>
         <label class="block">Pemimpin Redaksi / Penanggung Jawab<input id="re-pemred" type="text" class="mt-1 w-full px-3 py-2.5 border border-slate-300 rounded-xl text-sm font-normal"></label>
-        <label class="block">Redaktur Pelaksana & Liputan Daerah<input id="re-redaktur" type="text" class="mt-1 w-full px-3 py-2.5 border border-slate-300 rounded-xl text-sm font-normal"></label>
-        <label class="block">Email Redaksi<input id="re-email" type="text" class="mt-1 w-full px-3 py-2.5 border border-slate-300 rounded-xl text-sm font-normal"></label>
         <div class="bg-amber-50/60 border border-amber-200 rounded-2xl p-3 space-y-2">
           <p>Kolom Tambahan <span class="font-normal text-slate-500">(mis. Redaktur Foto, Alamat Redaksi)</span></p>
           <div id="re-extra-list" class="space-y-2"></div>
           <button type="button" onclick="addRedaksiRow()" class="bg-amber-100 hover:bg-amber-200 text-amber-900 text-xs font-bold px-4 py-2.5 rounded-xl">+ Tambah Kolom</button>
         </div>
+        <label class="block">Redaktur Pelaksana & Liputan Daerah<input id="re-redaktur" type="text" class="mt-1 w-full px-3 py-2.5 border border-slate-300 rounded-xl text-sm font-normal"></label>
+        <label class="block">Email Redaksi<input id="re-email" type="text" class="mt-1 w-full px-3 py-2.5 border border-slate-300 rounded-xl text-sm font-normal"></label>
         <label class="block">Pedoman Media Siber<textarea id="re-pedoman" rows="6" class="mt-1 w-full px-3 py-2.5 border border-slate-300 rounded-xl text-sm font-normal"></textarea></label>
         <div class="flex flex-wrap gap-3 pt-1">
           <button onclick="saveRedaksi()" class="bg-editorial-crimson hover:bg-red-800 text-white text-xs font-bold px-5 py-3 rounded-xl">Simpan</button>
