@@ -458,24 +458,21 @@ body:not(.is-dev) .dev-only { display:none !important; }
       </div>
       <div id="red-view" class="space-y-4 text-xs sm:text-sm text-slate-700 leading-relaxed">
         <div class="bg-slate-50 p-4 rounded-2xl border border-slate-200 space-y-1.5">
-          <p><strong class="text-editorial-slate">Penerbit:</strong> <span id="red-penerbit">PT DERUKALTIM News Media</span></p>
-          <p><strong class="text-editorial-slate">Pemimpin Redaksi / Penanggung Jawab:</strong> <span id="red-pemred">Yun Darojatun</span></p>
-          <div id="red-extra" class="space-y-1.5"></div>
-          <p><strong class="text-editorial-slate">Redaktur Pelaksana & Liputan Daerah:</strong> <span id="red-redaktur">Heriyanto, Rizky Pratama, Siti Rahmawati</span></p>
-          <p><strong class="text-editorial-slate">Email Redaksi:</strong> <span id="red-email">uyundaro67@gmail.com</span></p>
+          <div id="red-rows" class="space-y-1.5">
+          <p><strong class="text-editorial-slate">Penerbit:</strong> PT DERUKALTIM News Media</p>
+          <p><strong class="text-editorial-slate">Pemimpin Redaksi / Penanggung Jawab:</strong> Yun Darojatun</p>
+          <p><strong class="text-editorial-slate">Redaktur Pelaksana & Liputan Daerah:</strong> Heriyanto, Rizky Pratama, Siti Rahmawati</p>
+          <p><strong class="text-editorial-slate">Email Redaksi:</strong> uyundaro67@gmail.com</p>
+        </div>
         </div>
         <p><strong>Pedoman Media Siber:</strong> <span id="red-pedoman">Kemerdekaan berpendapat, kemerdekaan berekspresi, dan kemerdekaan pers adalah hak asasi manusia yang dilindungi Pancasila, Undang-Undang Dasar 1945, dan Deklarasi Universal Hak Asasi Manusia PBB. Seluruh wartawan <strong>DERUKALTIM-News</strong> dibekali kartu pers resmi dan wajib menaati Kode Etik Jurnalistik Dewan Pers.</span></p>
       </div>
       <div id="red-edit" class="hidden space-y-3 text-xs font-bold text-slate-700">
-        <label class="block">Penerbit<input id="re-penerbit" type="text" class="mt-1 w-full px-3 py-2.5 border border-slate-300 rounded-xl text-sm font-normal"></label>
-        <label class="block">Pemimpin Redaksi / Penanggung Jawab<input id="re-pemred" type="text" class="mt-1 w-full px-3 py-2.5 border border-slate-300 rounded-xl text-sm font-normal"></label>
         <div class="bg-amber-50/60 border border-amber-200 rounded-2xl p-3 space-y-2">
-          <p>Kolom Tambahan <span class="font-normal text-slate-500">(mis. Redaktur Foto, Alamat Redaksi)</span></p>
-          <div id="re-extra-list" class="space-y-2"></div>
+          <p>Kolom <span class="font-normal text-slate-500">(atur urutan dengan tombol Naik / Turun)</span></p>
+          <div id="re-rows" class="space-y-2"></div>
           <button type="button" onclick="addRedaksiRow()" class="bg-amber-100 hover:bg-amber-200 text-amber-900 text-xs font-bold px-4 py-2.5 rounded-xl">+ Tambah Kolom</button>
         </div>
-        <label class="block">Redaktur Pelaksana & Liputan Daerah<input id="re-redaktur" type="text" class="mt-1 w-full px-3 py-2.5 border border-slate-300 rounded-xl text-sm font-normal"></label>
-        <label class="block">Email Redaksi<input id="re-email" type="text" class="mt-1 w-full px-3 py-2.5 border border-slate-300 rounded-xl text-sm font-normal"></label>
         <label class="block">Pedoman Media Siber<textarea id="re-pedoman" rows="6" class="mt-1 w-full px-3 py-2.5 border border-slate-300 rounded-xl text-sm font-normal"></textarea></label>
         <div class="flex flex-wrap gap-3 pt-1">
           <button onclick="saveRedaksi()" class="bg-editorial-crimson hover:bg-red-800 text-white text-xs font-bold px-5 py-3 rounded-xl">Simpan</button>
@@ -1143,57 +1140,75 @@ async function resetFooter() {
 
 
 // ---------- SUSUNAN REDAKSI (bisa diedit developer) ----------
-const RED_IDS = { penerbit: "red-penerbit", pemred: "red-pemred", redaktur: "red-redaktur", email: "red-email", pedoman: "red-pedoman" };
-const RED_FORM = { penerbit: "re-penerbit", pemred: "re-pemred", redaktur: "re-redaktur", email: "re-email", pedoman: "re-pedoman" };
-const RED_DEFAULT_HTML = {};
-Object.keys(RED_IDS).forEach(k => { const el = document.getElementById(RED_IDS[k]); RED_DEFAULT_HTML[k] = el ? el.innerHTML : ""; });
+const RED_DEFAULT_ROWS = [
+  { label: "Penerbit", value: "PT DERUKALTIM News Media" },
+  { label: "Pemimpin Redaksi / Penanggung Jawab", value: "Yun Darojatun" },
+  { label: "Redaktur Pelaksana & Liputan Daerah", value: "Heriyanto, Rizky Pratama, Siti Rahmawati" },
+  { label: "Email Redaksi", value: "uyundaro67@gmail.com" }
+];
+const RED_PEDOMAN_DEFAULT = (document.getElementById("red-pedoman") || {}).innerHTML || "";
+window._redRows = RED_DEFAULT_ROWS;
+function redEsc(t) { return String(t || "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;"); }
+function redRowsFrom(d) {
+  if (d && Array.isArray(d.rows)) return d.rows;
+  if (d && (d.penerbit || d.pemred || d.redaktur || d.email || Array.isArray(d.extra))) { // data versi lama
+    const r = RED_DEFAULT_ROWS.map(x => ({ label: x.label, value: x.value }));
+    if (d.penerbit) r[0].value = d.penerbit;
+    if (d.pemred) r[1].value = d.pemred;
+    if (d.redaktur) r[2].value = d.redaktur;
+    if (d.email) r[3].value = d.email;
+    if (Array.isArray(d.extra)) r.splice(2, 0, ...d.extra);
+    return r;
+  }
+  return RED_DEFAULT_ROWS;
+}
+function renderRedRows(rows) {
+  const box = document.getElementById("red-rows"); if (!box) return;
+  box.innerHTML = rows.map(x => `<p><strong class="text-editorial-slate">${redEsc(x.label)}${x.label && x.value ? ":" : ""}</strong> ${redEsc(x.value)}</p>`).join("");
+}
 function applyRedaksi(d) {
-  Object.keys(RED_IDS).forEach(k => {
-    const el = document.getElementById(RED_IDS[k]); if (!el) return;
-    if (d && typeof d[k] === "string" && d[k].trim()) el.textContent = d[k];
-    else el.innerHTML = RED_DEFAULT_HTML[k];
-  });
-  window._redExtra = (d && Array.isArray(d.extra)) ? d.extra : [];
-  renderRedExtra();
+  window._redRows = redRowsFrom(d);
+  renderRedRows(window._redRows);
+  const p = document.getElementById("red-pedoman");
+  if (p) { if (d && typeof d.pedoman === "string" && d.pedoman.trim()) p.textContent = d.pedoman; else p.innerHTML = RED_PEDOMAN_DEFAULT; }
+}
+function addRedaksiRow(label, value) {
+  const row = document.createElement("div");
+  row.setAttribute("data-row", "1");
+  row.className = "bg-white border border-slate-200 rounded-xl p-2.5 space-y-2";
+  const cls = "w-full px-3 py-2.5 border border-slate-300 rounded-xl text-sm font-normal";
+  const bt = "text-xs font-bold px-3 py-2 rounded-lg ";
+  row.innerHTML = `<input type="text" data-k="label" placeholder="Judul kolom" class="${cls}"><input type="text" data-k="value" placeholder="Isi" class="${cls}"><div class="flex gap-2 justify-end"><button type="button" onclick="moveRedaksiRow(this,-1)" class="${bt}bg-slate-100 hover:bg-slate-200 text-slate-800">&uarr; Naik</button><button type="button" onclick="moveRedaksiRow(this,1)" class="${bt}bg-slate-100 hover:bg-slate-200 text-slate-800">&darr; Turun</button><button type="button" onclick="this.closest('[data-row]').remove()" class="${bt}bg-red-50 hover:bg-red-100 text-editorial-crimson">Hapus</button></div>`;
+  row.querySelector('[data-k="label"]').value = label || "";
+  row.querySelector('[data-k="value"]').value = value || "";
+  document.getElementById("re-rows").appendChild(row);
+  return row;
+}
+function moveRedaksiRow(btn, dir) {
+  const row = btn.closest("[data-row]"), par = row.parentNode;
+  if (dir < 0 && row.previousElementSibling) par.insertBefore(row, row.previousElementSibling);
+  if (dir > 0 && row.nextElementSibling) par.insertBefore(row.nextElementSibling, row);
+}
+function collectRedRows() {
+  return [...document.querySelectorAll("#re-rows [data-row]")].map(r => ({
+    label: r.querySelector('[data-k="label"]').value.trim(),
+    value: r.querySelector('[data-k="value"]').value.trim()
+  })).filter(x => x.label || x.value);
 }
 function toggleRedaksiEdit() {
   if (!requireDev()) return;
   const ed = document.getElementById("red-edit"), vw = document.getElementById("red-view");
   const opening = ed.classList.contains("hidden");
   if (opening) {
-    Object.keys(RED_IDS).forEach(k => { document.getElementById(RED_FORM[k]).value = document.getElementById(RED_IDS[k]).textContent; });
-    document.getElementById("re-extra-list").innerHTML = "";
-    (window._redExtra || []).forEach(x => addRedaksiRow(x.label, x.value));
+    document.getElementById("re-rows").innerHTML = "";
+    (window._redRows || []).forEach(x => addRedaksiRow(x.label, x.value));
+    document.getElementById("re-pedoman").value = document.getElementById("red-pedoman").textContent;
   }
   ed.classList.toggle("hidden", !opening); vw.classList.toggle("hidden", opening);
 }
-
-function renderRedExtra() {
-  const box = document.getElementById("red-extra"); if (!box) return;
-  box.innerHTML = (window._redExtra || []).map(x =>
-    `<p><strong class="text-editorial-slate">${escapeHtml(x.label)}${x.label && x.value ? ":" : ""}</strong> ${escapeHtml(x.value)}</p>`).join("");
-}
-function addRedaksiRow(label, value) {
-  const row = document.createElement("div");
-  row.setAttribute("data-row", "1");
-  row.className = "flex gap-2 items-center";
-  const cls = "px-3 py-2.5 border border-slate-300 rounded-xl text-sm font-normal min-w-0";
-  row.innerHTML = `<input type="text" data-k="label" placeholder="Judul kolom" class="${cls} w-2/5"><input type="text" data-k="value" placeholder="Isi" class="${cls} flex-1"><button type="button" onclick="this.closest('[data-row]').remove()" title="Hapus kolom" class="w-9 h-9 shrink-0 rounded-full bg-red-50 hover:bg-red-100 text-editorial-crimson font-bold">&times;</button>`;
-  row.querySelector('[data-k="label"]').value = label || "";
-  row.querySelector('[data-k="value"]').value = value || "";
-  document.getElementById("re-extra-list").appendChild(row);
-}
-function collectRedExtra() {
-  return [...document.querySelectorAll("#re-extra-list [data-row]")].map(r => ({
-    label: r.querySelector('[data-k="label"]').value.trim(),
-    value: r.querySelector('[data-k="value"]').value.trim()
-  })).filter(x => x.label || x.value);
-}
 async function saveRedaksi() {
   if (!requireDev() || !fbDb) return;
-  const d = {};
-  Object.keys(RED_FORM).forEach(k => { d[k] = document.getElementById(RED_FORM[k]).value.trim(); });
-  d.extra = collectRedExtra();
+  const d = { rows: collectRedRows(), pedoman: document.getElementById("re-pedoman").value.trim() };
   try { await fbDb.collection("ads").doc("_redaksi").set(d); showToast("Susunan redaksi tersimpan.", "success"); toggleRedaksiEdit(); }
   catch (e) { showToast(e && e.code === "permission-denied" ? "Ditolak aturan Firestore: izin tulis koleksi \"ads\" diperlukan." : "Gagal menyimpan.", "error"); }
 }
