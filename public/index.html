@@ -320,6 +320,20 @@ body:not(.is-dev) .dev-only { display:none !important; }
           </div>
           <div><label class="block text-[11px] font-bold text-slate-600 mb-1">Keterangan Foto (Caption) & Kredit Fotografer:</label>
             <input type="text" id="cms-caption" value="Suasana aktivitas pembangunan dan geliat ekonomi warga Kalimantan Timur. (Foto: Dok. DERUKALTIM-News)" class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white text-xs text-slate-700 outline-none focus:border-editorial-crimson"></div>
+          <div class="space-y-2 pt-3 border-t border-slate-200">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <span class="text-xs font-extrabold uppercase tracking-wider text-slate-700">Foto Tambahan <span id="cms-extra-count" class="font-normal normal-case text-slate-500"></span></span>
+              <div class="flex flex-wrap gap-2">
+                <label class="cursor-pointer bg-white hover:bg-red-50 border border-slate-300 text-[11px] font-bold px-3 py-2 rounded-lg text-slate-800">+ Foto dari Perangkat<input type="file" accept="image/*" multiple class="hidden" onchange="addExtraPhotos(event)"></label>
+                <button type="button" onclick="addExtraPhotoUrl()" class="bg-white hover:bg-red-50 border border-slate-300 text-[11px] font-bold px-3 py-2 rounded-lg text-slate-800">+ Foto via URL</button>
+              </div>
+            </div>
+            <div id="cms-extra-list" class="space-y-2"></div>
+          </div>
+          <div class="space-y-1.5 pt-3 border-t border-slate-200">
+            <label class="text-xs font-extrabold uppercase tracking-wider text-slate-700">Video <span class="font-normal normal-case text-slate-500">(tautan YouTube, Vimeo, Facebook, atau file .mp4; satu per baris)</span></label>
+            <textarea id="cms-videos" rows="3" placeholder="https://www.youtube.com/watch?v=..." class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white text-xs text-slate-700 outline-none focus:border-editorial-crimson"></textarea>
+          </div>
         </div>
         <div>
           <div class="flex flex-wrap items-center justify-between gap-2 mb-1.5">
@@ -442,6 +456,30 @@ body:not(.is-dev) .dev-only { display:none !important; }
         <button onclick="resetFooter()" class="bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-bold px-5 py-3 rounded-xl transition-colors">Kembalikan ke Awal</button>
       </div>
     </div>
+    <div class="md:col-span-2 bg-white rounded-2xl sm:rounded-3xl border border-editorial-border p-6 sm:p-8 shadow-sm space-y-4">
+      <h2 class="font-serif font-bold text-xl text-editorial-slate">Kelola Rubrik Berita</h2>
+      <p class="text-xs sm:text-sm text-slate-600 leading-relaxed">Satu rubrik per baris. Mengganti nama atau menghapus rubrik tidak mengubah berita lama: berita itu tetap memakai nama lama dan baru muncul di rubrik baru setelah disunting.</p>
+      <label class="block text-xs font-bold text-slate-700">Rubrik Topik<textarea id="rb-topik" rows="4" class="mt-1 w-full px-3 py-2.5 border border-slate-300 rounded-xl text-sm font-normal"></textarea></label>
+      <label class="block text-xs font-bold text-slate-700">Rubrik di Bilah Tab (tampil langsung di bawah header)<textarea id="rb-tab" rows="5" class="mt-1 w-full px-3 py-2.5 border border-slate-300 rounded-xl text-sm font-normal"></textarea></label>
+      <div class="space-y-2">
+        <p class="text-xs font-bold text-slate-700">Kelompok Provinsi (kota dan kabupaten)</p>
+        <div id="rb-prov-list" class="space-y-3"></div>
+        <button type="button" onclick="addRubrikGroup()" class="bg-amber-100 hover:bg-amber-200 text-amber-900 text-xs font-bold px-4 py-2.5 rounded-xl">+ Tambah Kelompok</button>
+      </div>
+      <div class="pt-1 flex flex-wrap gap-3">
+        <button onclick="saveRubrik()" class="bg-editorial-crimson hover:bg-red-800 text-white text-xs font-bold px-5 py-3 rounded-xl">Simpan Rubrik</button>
+        <button onclick="resetRubrik()" class="bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-bold px-5 py-3 rounded-xl">Kembalikan ke Awal</button>
+      </div>
+    </div>
+    <div class="md:col-span-2 bg-white rounded-2xl sm:rounded-3xl border border-editorial-border p-6 sm:p-8 shadow-sm space-y-4">
+      <h2 class="font-serif font-bold text-xl text-editorial-slate">Ganti Logo Situs</h2>
+      <img id="logo-preview" alt="Pratinjau logo" class="h-16 w-auto bg-slate-100 rounded-lg p-2">
+      <label class="block text-xs font-bold text-slate-700">Pilih gambar logo baru<input type="file" accept="image/*" onchange="previewLogo(event)" class="mt-1 block w-full text-xs font-normal"></label>
+      <div class="flex flex-wrap gap-3">
+        <button onclick="saveLogo()" class="bg-editorial-crimson hover:bg-red-800 text-white text-xs font-bold px-5 py-3 rounded-xl">Simpan Logo</button>
+        <button onclick="resetLogo()" class="bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-bold px-5 py-3 rounded-xl">Kembalikan Logo Awal</button>
+      </div>
+    </div>
   </div>
 </section>
 
@@ -553,7 +591,7 @@ const DEV_EMAIL = "uyundaro67@gmail.com";
 // Batas ukuran file foto saat upload (MB). Ubah angka ini jika ingin batas lain.
 const MAX_PHOTO_MB = 5;
 // Batas ukuran foto setelah dikompres (karakter), agar aman di bawah batas 1 MB per dokumen Firestore.
-const MAX_DATAURL_CHARS = 700000;
+const MAX_DATAURL_CHARS = 400000;
 const DEFAULT_REDAKSI_NAME = "DERUKALTIM-News";
 const DEFAULT_REDAKSI_ADDRESS = "Jl. Marsma R. Iswahyudi, Sepinggan, Balikpapan Selatan, Kota Balikpapan, Kalimantan Timur";
 let fbAuth = null, fbDb = null, remoteIds = new Set();
@@ -811,7 +849,7 @@ function switchCmsTab(tabName) {
   });
   if (tabName === "manage") renderCmsManageTable();
   if (tabName === "ads") renderCmsAds();
-  if (tabName === "settings") fillFooterForm();
+  if (tabName === "settings") { fillFooterForm(); fillRubrikForm(); const lp = document.getElementById("logo-preview"); if (lp) lp.src = logoCurrent(); }
   lucide.createIcons();
 }
 
@@ -1014,7 +1052,7 @@ function openArticleOverlay(id) {
   $("reader-author-name").textContent = art.author; $("reader-editor-name").textContent = art.editor || "Redaksi DERUKALTIM-News";
   $("reader-publish-date").textContent = art.publishedAt; $("reader-hero-img").src = art.imageUrl;
   $("reader-img-caption").innerHTML = `<i data-lucide="camera" class="w-3.5 h-3.5 text-slate-400 shrink-0 mt-0.5"></i><span>${escapeHtml(art.caption || "Dokumentasi Redaksi DERUKALTIM-News")}</span>`;
-  const body = $("reader-body-text"); body.style.fontSize = `${readerFontSizePx}px`; body.innerHTML = renderFormattedEditorialBody(art.content);
+  const body = $("reader-body-text"); body.style.fontSize = `${readerFontSizePx}px`; body.innerHTML = renderFormattedEditorialBody(art.content) + articleMediaHtml(art);
   $("reader-redaksi-box").innerHTML = `<strong class="text-slate-700">Redaksi:</strong> ${escapeHtml(art.redaksiName || DEFAULT_REDAKSI_NAME)}<br><strong class="text-slate-700">Alamat Redaksi:</strong> ${escapeHtml(art.redaksiAddress || DEFAULT_REDAKSI_ADDRESS)}`;
   $("reader-topic-tags").innerHTML = (Array.isArray(art.tags) ? art.tags : ["Kalimantan Timur"]).map(t => `
     <button onclick="closeArticleOverlay(); document.getElementById('global-search-input').value='${escapeHtml(t)}'; handleSearchInput('${escapeHtml(t)}')" class="text-xs font-bold bg-slate-100 hover:bg-editorial-crimson hover:text-white text-slate-700 px-3 py-1 rounded-lg transition-colors">#${escapeHtml(t)}</button>`).join("");
@@ -1219,6 +1257,153 @@ async function resetRedaksi() {
   catch (e) { showToast("Gagal mengembalikan.", "error"); }
 }
 
+// ---------- FOTO TAMBAHAN & VIDEO BERITA ----------
+let cmsExtra = [];
+const EXTRA_MAX_CHARS = 150000, ARTICLE_MAX_CHARS = 850000;
+function cmsSizeNow() {
+  const g = id => (document.getElementById(id) || {}).value || "";
+  return g("cms-image-url").length + g("cms-body").length + cmsExtra.reduce((n, x) => n + (x.url || "").length + (x.cap || "").length, 0);
+}
+function renderExtraList() {
+  const box = document.getElementById("cms-extra-list"); if (!box) return;
+  const cnt = document.getElementById("cms-extra-count"); if (cnt) cnt.textContent = cmsExtra.length ? "(" + cmsExtra.length + " foto)" : "";
+  const bt = "text-[11px] font-bold px-2.5 py-1.5 rounded-lg ";
+  box.innerHTML = cmsExtra.map((x, i) => `<div class="flex gap-2 items-start bg-white border border-slate-200 rounded-xl p-2">
+    <img src="${escapeHtml(x.url)}" alt="" class="w-20 aspect-video object-cover rounded-lg bg-slate-100 shrink-0">
+    <div class="flex-1 min-w-0 space-y-1.5">
+      <input type="text" value="${escapeHtml(x.cap || "")}" oninput="cmsExtra[${i}].cap=this.value" placeholder="Keterangan foto (opsional)" class="w-full px-2.5 py-2 border border-slate-300 rounded-lg text-xs">
+      <div class="flex gap-1.5"><button type="button" onclick="moveExtra(${i},-1)" class="${bt}bg-slate-100 text-slate-800">&uarr;</button><button type="button" onclick="moveExtra(${i},1)" class="${bt}bg-slate-100 text-slate-800">&darr;</button><button type="button" onclick="delExtra(${i})" class="${bt}bg-red-50 text-editorial-crimson">Hapus</button></div>
+    </div></div>`).join("");
+}
+function moveExtra(i, d) { const j = i + d; if (j < 0 || j >= cmsExtra.length) return; [cmsExtra[i], cmsExtra[j]] = [cmsExtra[j], cmsExtra[i]]; renderExtraList(); }
+function delExtra(i) { cmsExtra.splice(i, 1); renderExtraList(); }
+function addExtraPhotoUrl() {
+  const u = (prompt("Tempel tautan foto (https://...)") || "").trim();
+  if (!u) return;
+  if (!/^https?:\/\//i.test(u)) { showToast("Tautan harus diawali https://", "error"); return; }
+  cmsExtra.push({ url: u, cap: "" }); renderExtraList();
+}
+async function addExtraPhotos(e) {
+  const files = [...e.target.files]; e.target.value = "";
+  for (const f of files) {
+    if (!f.type.startsWith("image/")) { showToast(`"${f.name}" bukan gambar.`, "error"); continue; }
+    try {
+      const data = await compressImageFile(f, EXTRA_MAX_CHARS, 1000);
+      if (cmsSizeNow() + data.length > ARTICLE_MAX_CHARS) { showToast("Ruang berita penuh. Untuk foto berikutnya pakai tombol + Foto via URL.", "error"); break; }
+      cmsExtra.push({ url: data, cap: "" }); renderExtraList();
+    } catch (err) { showToast(`"${f.name}" tidak bisa dibaca.`, "error"); }
+  }
+}
+function videoEmbedHtml(u) {
+  const frame = src => `<div class="aspect-video w-full rounded-xl overflow-hidden bg-black"><iframe src="${escapeHtml(src)}" class="w-full h-full" loading="lazy" allowfullscreen allow="encrypted-media; picture-in-picture; fullscreen" referrerpolicy="strict-origin-when-cross-origin" title="Video"></iframe></div>`;
+  let m;
+  if ((m = u.match(/(?:youtube\.com\/(?:watch\?(?:[^#]*&)?v=|embed\/|shorts\/|live\/)|youtu\.be\/)([\w-]{11})/))) return frame("https://www.youtube-nocookie.com/embed/" + m[1]);
+  if ((m = u.match(/vimeo\.com\/(?:video\/)?(\d+)/))) return frame("https://player.vimeo.com/video/" + m[1]);
+  if (/facebook\.com|fb\.watch/i.test(u)) return frame("https://www.facebook.com/plugins/video.php?href=" + encodeURIComponent(u) + "&show_text=false");
+  if (/\.(mp4|webm|ogg)(\?.*)?$/i.test(u)) return `<video controls preload="metadata" playsinline class="w-full aspect-video rounded-xl bg-black"><source src="${escapeHtml(u)}"></video>`;
+  return `<a href="${escapeHtml(u)}" target="_blank" rel="noopener" class="inline-block text-xs font-bold text-editorial-crimson hover:underline">Tonton video &rarr;</a>`;
+}
+function articleMediaHtml(a) {
+  const imgs = (a.extraImages || []).filter(x => x && x.url);
+  const vids = (a.videoUrls || []).filter(u => /^https?:\/\//i.test(u));
+  if (!imgs.length && !vids.length) return "";
+  let h = "";
+  if (imgs.length) h += `<div class="mt-8"><p class="text-xs font-extrabold uppercase tracking-wider text-slate-500 mb-3">Galeri Foto</p><div class="grid grid-cols-1 sm:grid-cols-2 gap-3">` +
+    imgs.map(x => `<figure><img src="${escapeHtml(x.url)}" alt="" loading="lazy" class="w-full aspect-video object-cover rounded-xl border border-slate-200">${x.cap ? `<figcaption class="mt-1.5 text-xs text-slate-500 italic">${escapeHtml(x.cap)}</figcaption>` : ""}</figure>`).join("") + `</div></div>`;
+  if (vids.length) h += `<div class="mt-8 space-y-4"><p class="text-xs font-extrabold uppercase tracking-wider text-slate-500">Video</p>` + vids.map(videoEmbedHtml).join("") + `</div>`;
+  return h;
+}
+
+// ---------- RUBRIK (bisa diedit developer) ----------
+function cleanName(t) { return String(t || "").replace(/['"`\\<>]/g, "").trim(); }
+function lines(v) { return String(v || "").split("\n").map(cleanName).filter(Boolean); }
+let _rubrikLast = "";
+function applyRubrik(cfg) {
+  if (!window._rubrikDef) window._rubrikDef = { prov: JSON.parse(JSON.stringify(RUBRIK_PROVINSI)), order: Object.keys(RUBRIK_PROVINSI), tab: [...RUBRIK_TAB_AWAL], topik: [...RUBRIK_TOPIK] };
+  const ok = cfg && cfg.prov && Array.isArray(cfg.tab) && Array.isArray(cfg.topik);
+  const c = ok ? { prov: cfg.prov, order: (cfg.provOrder || Object.keys(cfg.prov)).filter(k => cfg.prov[k]), tab: cfg.tab, topik: cfg.topik } : window._rubrikDef;
+  const sig = JSON.stringify(c); if (sig === _rubrikLast) return; _rubrikLast = sig;
+  Object.keys(RUBRIK_PROVINSI).forEach(k => delete RUBRIK_PROVINSI[k]);
+  c.order.forEach(k => { RUBRIK_PROVINSI[k] = [...(c.prov[k] || [])]; });
+  RUBRIK_TAB_AWAL.length = 0; RUBRIK_TAB_AWAL.push(...c.tab);
+  RUBRIK_TOPIK.length = 0; RUBRIK_TOPIK.push(...c.topik);
+  RUBRIK_LIST.length = 0; RUBRIK_LIST.push("Utama", ...RUBRIK_TAB_AWAL, ...Object.values(RUBRIK_PROVINSI).flat().filter(r => !RUBRIK_TAB_AWAL.includes(r)), ...RUBRIK_TOPIK);
+  const sel = document.getElementById("cms-category"), cur = sel ? sel.value : "";
+  populateCategorySelect(); if (sel && cur) sel.value = cur;
+  renderFooterRubrik(); renderCategoryTabs();
+}
+function addRubrikGroup(name, items) {
+  const row = document.createElement("div");
+  row.setAttribute("data-grp", "1");
+  row.className = "bg-slate-50 border border-slate-200 rounded-xl p-3 space-y-2";
+  row.innerHTML = `<input type="text" data-k="name" placeholder="Nama provinsi / kelompok" class="w-full px-3 py-2.5 border border-slate-300 rounded-xl text-sm font-bold"><textarea data-k="items" rows="5" placeholder="Satu kota/kabupaten per baris" class="w-full px-3 py-2.5 border border-slate-300 rounded-xl text-sm"></textarea><div class="flex justify-end"><button type="button" onclick="this.closest('[data-grp]').remove()" class="text-xs font-bold px-3 py-2 rounded-lg bg-red-50 text-editorial-crimson">Hapus Kelompok</button></div>`;
+  row.querySelector('[data-k="name"]').value = name || "";
+  row.querySelector('[data-k="items"]').value = (items || []).join("\n");
+  document.getElementById("rb-prov-list").appendChild(row);
+}
+function fillRubrikForm() {
+  if (!document.getElementById("rb-topik")) return;
+  document.getElementById("rb-topik").value = RUBRIK_TOPIK.join("\n");
+  document.getElementById("rb-tab").value = RUBRIK_TAB_AWAL.join("\n");
+  document.getElementById("rb-prov-list").innerHTML = "";
+  Object.keys(RUBRIK_PROVINSI).forEach(k => addRubrikGroup(k, RUBRIK_PROVINSI[k]));
+}
+async function saveRubrik() {
+  if (!requireDev() || !fbDb) return;
+  const prov = {}, order = [];
+  document.querySelectorAll("#rb-prov-list [data-grp]").forEach(r => {
+    const n = cleanName(r.querySelector('[data-k="name"]').value).replace(/\./g, "");
+    if (n && !prov[n]) { prov[n] = lines(r.querySelector('[data-k="items"]').value); order.push(n); }
+  });
+  const d = { prov, provOrder: order, tab: lines(document.getElementById("rb-tab").value), topik: lines(document.getElementById("rb-topik").value) };
+  if (!order.length && !d.topik.length) { showToast("Isi minimal satu rubrik.", "error"); return; }
+  try { await fbDb.collection("ads").doc("_rubrik").set(d); showToast("Rubrik tersimpan.", "success"); }
+  catch (e) { showToast(e && e.code === "permission-denied" ? "Ditolak aturan Firestore: izin tulis koleksi \"ads\" diperlukan." : "Gagal menyimpan rubrik.", "error"); }
+}
+async function resetRubrik() {
+  if (!requireDev() || !fbDb) return;
+  if (!confirm("Kembalikan semua rubrik ke daftar awal?")) return;
+  try { await fbDb.collection("ads").doc("_rubrik").delete(); showToast("Rubrik dikembalikan.", "success"); setTimeout(fillRubrikForm, 500); }
+  catch (e) { showToast("Gagal mengembalikan rubrik.", "error"); }
+}
+
+// ---------- LOGO (bisa diganti developer) ----------
+let _logoNow = "", _logoNew = "";
+function logoCurrent() { return _logoNew || _logoNow || LOGO_SRC; }
+function applyLogo(d) {
+  _logoNow = d && typeof d.src === "string" && d.src.startsWith("data:image/") ? d.src : "";
+  const src = _logoNow || LOGO_SRC;
+  document.querySelectorAll("img[data-logo]").forEach(i => { i.src = src; });
+  const p = document.getElementById("logo-preview"); if (p && !_logoNew) p.src = src;
+}
+function previewLogo(e) {
+  const f = e.target.files[0]; if (!f) return;
+  if (!f.type.startsWith("image/")) { showToast("File harus berupa gambar.", "error"); return; }
+  const url = URL.createObjectURL(f), img = new Image();
+  img.onload = () => {
+    URL.revokeObjectURL(url);
+    const draw = (w, type, q) => { const h = Math.round(img.height * w / img.width), c = document.createElement("canvas"); c.width = w; c.height = h; const x = c.getContext("2d"); if (type === "image/jpeg") { x.fillStyle = "#fff"; x.fillRect(0, 0, w, h); } x.drawImage(img, 0, 0, w, h); return c.toDataURL(type, q); };
+    let w = Math.min(img.width, 600), d = draw(w, "image/png");
+    if (d.length > 380000) { w = Math.min(img.width, 500); d = draw(w, "image/jpeg", 0.88); }
+    while (d.length > 380000 && w > 150) { w = Math.round(w * 0.8); d = draw(w, "image/jpeg", 0.85); }
+    _logoNew = d; document.getElementById("logo-preview").src = d; showToast("Pratinjau logo dimuat. Tekan Simpan Logo.", "success");
+  };
+  img.onerror = () => { URL.revokeObjectURL(url); showToast("Gambar tidak bisa dibaca.", "error"); };
+  img.src = url;
+}
+async function saveLogo() {
+  if (!requireDev() || !fbDb) return;
+  if (!_logoNew) { showToast("Pilih gambar logo dulu.", "error"); return; }
+  try { await fbDb.collection("ads").doc("_logo").set({ src: _logoNew }); _logoNew = ""; showToast("Logo tersimpan.", "success"); }
+  catch (e) { showToast(e && e.code === "permission-denied" ? "Ditolak aturan Firestore: izin tulis koleksi \"ads\" diperlukan." : "Gagal menyimpan logo.", "error"); }
+}
+async function resetLogo() {
+  if (!requireDev() || !fbDb) return;
+  if (!confirm("Kembalikan logo ke yang awal?")) return;
+  try { await fbDb.collection("ads").doc("_logo").delete(); _logoNew = ""; showToast("Logo dikembalikan.", "success"); }
+  catch (e) { showToast("Gagal mengembalikan logo.", "error"); }
+}
+
 // ---------- IKLAN ----------
 const MAX_AD_SLOTS = 4;
 let ads = [];
@@ -1234,6 +1419,8 @@ function initAds() {
     applyFooter(fd ? fd.data() : null);
     const rd = snap.docs.find(d => d.id === "_redaksi");
     applyRedaksi(rd ? rd.data() : null);
+    const rb = snap.docs.find(d => d.id === "_rubrik"); applyRubrik(rb ? rb.data() : null);
+    const lg = snap.docs.find(d => d.id === "_logo"); applyLogo(lg ? lg.data() : null);
     renderAds(); renderCmsAds();
     if (window._adHead) { const cur = adBySlot(window._adHead); if (!cur || !adActive(cur)) closeAdHeadline(); else renderPortalView(); }
     if (!window._adLinkDone) {
@@ -1388,15 +1575,15 @@ function onEditorInput() {
 }
 function selectGalleryPreset(k) { if (!GALLERY_PRESETS[k]) return; document.getElementById("cms-image-url").value = GALLERY_PRESETS[k]; onEditorInput(); showToast("Foto dari galeri stok diterapkan.", "info"); }
 function setPhotoLimitLabel() { const el = document.getElementById("photo-limit-label"); if (el) el.textContent = `JPG, PNG, WEBP (Maks. ${MAX_PHOTO_MB} MB)`; }
-function compressImageFile(file) {
+function compressImageFile(file, maxChars = MAX_DATAURL_CHARS, maxW = 1200) {
   return new Promise((resolve, reject) => {
     const url = URL.createObjectURL(file), img = new Image();
     img.onload = () => {
       URL.revokeObjectURL(url);
-      let w = Math.min(img.width, 1200), h = Math.round(img.height * w / img.width), q = 0.85;
+      let w = Math.min(img.width, maxW), h = Math.round(img.height * w / img.width), q = 0.85;
       const draw = () => { const c = document.createElement("canvas"); c.width = w; c.height = h; const x = c.getContext("2d"); x.fillStyle = "#fff"; x.fillRect(0, 0, w, h); x.drawImage(img, 0, 0, w, h); return c.toDataURL("image/jpeg", q); };
       let d = draw();
-      while (d.length > MAX_DATAURL_CHARS && (q > 0.5 || w > 500)) { if (q > 0.5) q -= 0.1; else { w = Math.round(w * 0.8); h = Math.round(h * 0.8); } d = draw(); }
+      while (d.length > maxChars && (q > 0.5 || w > 500)) { if (q > 0.5) q -= 0.1; else { w = Math.round(w * 0.8); h = Math.round(h * 0.8); } d = draw(); }
       resolve(d);
     };
     img.onerror = () => { URL.revokeObjectURL(url); reject(new Error("img")); };
@@ -1438,17 +1625,20 @@ function submitArticleForm(event, statusMode = "published") {
   const redaksiName = v("cms-redaksi-name") || DEFAULT_REDAKSI_NAME, redaksiAddress = v("cms-redaksi-address") || DEFAULT_REDAKSI_ADDRESS;
   const imageUrl = v("cms-image-url") || GALLERY_PRESETS.pelabuhan, caption = v("cms-caption"), content = v("cms-body") || lead;
   const tags = v("cms-tags").split(",").map(t => t.trim()).filter(Boolean);
+  const videoUrls = document.getElementById("cms-videos").value.split("\n").map(t => t.trim()).filter(Boolean);
+  const extraImages = cmsExtra.filter(x => x && x.url).map(x => ({ url: x.url, cap: (x.cap || "").trim() }));
+  if (imageUrl.length + extraImages.reduce((n, x) => n + x.url.length + x.cap.length, 0) + content.length > ARTICLE_MAX_CHARS) { showToast("Isi berita terlalu besar. Kurangi foto dari perangkat, atau pakai foto via URL.", "error"); return; }
   if (statusMode === "published" && placement === "headline") articles.forEach(a => { if (a.placement === "headline" && a.id !== editId) a.placement = "pilihan"; });
   if (editId) {
     const i = articles.findIndex(a => a.id === editId);
-    if (i !== -1) articles[i] = { ...articles[i], title, lead, category, placement, author, editor, location, redaksiName, redaksiAddress, imageUrl, caption, content, tags: tags.length ? tags : ["Kalimantan Timur"], status: statusMode };
+    if (i !== -1) articles[i] = { ...articles[i], title, lead, category, placement, author, editor, location, redaksiName, redaksiAddress, imageUrl, caption, content, extraImages, videoUrls, tags: tags.length ? tags : ["Kalimantan Timur"], status: statusMode };
     resetEditorForm(); showToast(statusMode === "draft" ? "Draf artikel diperbarui." : "Perubahan berita berhasil ditayangkan!", "success");
   } else {
     const n = new Date(), jam = `${String(n.getHours()).padStart(2,"0")}:${String(n.getMinutes()).padStart(2,"0")}`;
     const hari = ["Minggu","Senin","Selasa","Rabu","Kamis","Jumat","Sabtu"][n.getDay()];
     const bln = ["Jan","Feb","Mar","Apr","Mei","Jun","Jul","Agu","Sep","Okt","Nov","Des"][n.getMonth()];
     articles.unshift({ id:"nn-" + Date.now(), title, lead, category, placement, status:statusMode, views: statusMode === "published" ? 150 : 0, author, editor, location, redaksiName, redaksiAddress,
-      publishedAt:`${hari}, ${n.getDate()} ${bln} ${n.getFullYear()} • ${jam} WITA`, imageUrl, caption, tags: tags.length ? tags : ["Kalimantan Timur"], content });
+      publishedAt:`${hari}, ${n.getDate()} ${bln} ${n.getFullYear()} • ${jam} WITA`, imageUrl, caption, extraImages, videoUrls, tags: tags.length ? tags : ["Kalimantan Timur"], content });
     resetEditorForm(); showToast(statusMode === "draft" ? "Naskah disimpan ke daftar Draf." : "Berita baru berhasil diterbitkan!", "success");
   }
   persistDatabase(); renderCmsManageTable(); renderPortalView();
@@ -1458,6 +1648,7 @@ function resetEditorForm() {
   $("cms-edit-id").value = ""; $("cms-article-form").reset();
   $("cms-author").value = "Yun Darojatun"; $("cms-editor").value = "Redaksi DERUKALTIM-News"; $("cms-location").value = "Balikpapan"; $("cms-image-url").value = GALLERY_PRESETS.pelabuhan;
   $("cms-redaksi-name").value = DEFAULT_REDAKSI_NAME; $("cms-redaksi-address").value = DEFAULT_REDAKSI_ADDRESS;
+  cmsExtra = []; renderExtraList(); $("cms-videos").value = "";
   $("editor-panel-title").textContent = "Naskah Berita Baru";
   $("btn-publish-now").innerHTML = `<i data-lucide="send" class="w-4 h-4"></i><span>Terbitkan ke Portal Sekarang</span>`;
   $("btn-cancel-edit").classList.add("hidden"); onEditorInput(); lucide.createIcons();
@@ -1470,6 +1661,7 @@ function loadArticleIntoEditor(id) {
   $("cms-author").value = art.author; $("cms-editor").value = art.editor || "Redaksi DERUKALTIM-News"; $("cms-location").value = art.location; $("cms-image-url").value = art.imageUrl;
   $("cms-redaksi-name").value = art.redaksiName || DEFAULT_REDAKSI_NAME; $("cms-redaksi-address").value = art.redaksiAddress || DEFAULT_REDAKSI_ADDRESS;
   $("cms-caption").value = art.caption || ""; $("cms-body").value = art.content; $("cms-tags").value = Array.isArray(art.tags) ? art.tags.join(", ") : "";
+  cmsExtra = (art.extraImages || []).map(x => ({ url: x.url, cap: x.cap || "" })); renderExtraList(); $("cms-videos").value = (art.videoUrls || []).join("\n");
   $("editor-panel-title").textContent = "Sunting Artikel";
   $("btn-publish-now").innerHTML = `<i data-lucide="check-circle" class="w-4 h-4"></i><span>Simpan & Tayangkan Perubahan</span>`;
   $("btn-cancel-edit").classList.remove("hidden"); onEditorInput(); lucide.createIcons(); window.scrollTo({ top: 0, behavior: "smooth" });
