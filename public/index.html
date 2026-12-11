@@ -590,7 +590,7 @@ const FIREBASE_CONFIG = {
 };
 const DEV_EMAIL = "uyundaro67@gmail.com";
 // Batas ukuran file foto saat upload (MB). Ubah angka ini jika ingin batas lain.
-const MAX_PHOTO_MB = 5;
+const MAX_PHOTO_MB = 30;
 // Batas ukuran foto setelah dikompres (karakter), agar aman di bawah batas 1 MB per dokumen Firestore.
 const MAX_DATAURL_CHARS = 400000;
 const DEFAULT_REDAKSI_NAME = "DERUKALTIM-News";
@@ -1288,6 +1288,7 @@ async function addExtraPhotos(e) {
   const files = [...e.target.files]; e.target.value = "";
   for (const f of files) {
     if (!f.type.startsWith("image/")) { showToast(`"${f.name}" bukan gambar.`, "error"); continue; }
+    if (f.size > MAX_PHOTO_MB * 1024 * 1024) { showToast(`"${f.name}" melebihi batas ${MAX_PHOTO_MB} MB.`, "error"); continue; }
     try {
       const data = await compressImageFile(f, EXTRA_MAX_CHARS, 1000);
       if (cmsSizeNow() + data.length > ARTICLE_MAX_CHARS) { showToast("Ruang berita penuh. Untuk foto berikutnya pakai tombol + Foto via URL.", "error"); break; }
@@ -1602,19 +1603,31 @@ function onEditorInput() {
 function selectGalleryPreset(k) { if (!GALLERY_PRESETS[k]) return; document.getElementById("cms-image-url").value = GALLERY_PRESETS[k]; onEditorInput(); showToast("Foto dari galeri stok diterapkan.", "info"); }
 function setPhotoLimitLabel() { const el = document.getElementById("photo-limit-label"); if (el) el.textContent = `JPG, PNG, WEBP (Maks. ${MAX_PHOTO_MB} MB)`; }
 function compressImageFile(file, maxChars = MAX_DATAURL_CHARS, maxW = 1200) {
-  return new Promise((resolve, reject) => {
+  const paint = (src, w, h) => { const c = document.createElement("canvas"); c.width = w; c.height = h; const x = c.getContext("2d"); x.fillStyle = "#fff"; x.fillRect(0, 0, w, h); x.drawImage(src, 0, 0, w, h); return c; };
+  const looksBlank = src => {
+    const d = paint(src, 24, 24).getContext("2d").getImageData(0, 0, 24, 24).data; let mn = 255;
+    for (let i = 0; i < d.length; i += 4) { const v = (d[i] + d[i + 1] + d[i + 2]) / 3; if (v < mn) mn = v; }
+    return mn > 247;
+  };
+  return (async () => {
     const url = URL.createObjectURL(file), img = new Image();
-    img.onload = () => {
-      URL.revokeObjectURL(url);
-      let w = Math.min(img.width, maxW), h = Math.round(img.height * w / img.width), q = 0.85;
-      const draw = () => { const c = document.createElement("canvas"); c.width = w; c.height = h; const x = c.getContext("2d"); x.fillStyle = "#fff"; x.fillRect(0, 0, w, h); x.drawImage(img, 0, 0, w, h); return c.toDataURL("image/jpeg", q); };
-      let d = draw();
-      while (d.length > maxChars && (q > 0.5 || w > 500)) { if (q > 0.5) q -= 0.1; else { w = Math.round(w * 0.8); h = Math.round(h * 0.8); } d = draw(); }
-      resolve(d);
-    };
-    img.onerror = () => { URL.revokeObjectURL(url); reject(new Error("img")); };
-    img.src = url;
-  });
+    try {
+      await new Promise((res, rej) => { img.onload = res; img.onerror = () => rej(new Error("img")); img.src = url; });
+      const nw = img.naturalWidth, nh = img.naturalHeight;
+      // Cara 1: decode langsung ke ukuran kecil (hemat memori HP). Cara 2: gambar biasa.
+      const getters = [
+        async () => { if (!window.createImageBitmap) return null; const o = { imageOrientation: "from-image", resizeQuality: "high" }; if (nw > maxW) { o.resizeWidth = maxW; o.resizeHeight = Math.round(nh * maxW / nw); } return await createImageBitmap(file, o); },
+        async () => img
+      ];
+      let src = null;
+      for (const g of getters) { try { const c = await g(); if (c && c.width && !looksBlank(c)) { src = c; break; } } catch (e) {} }
+      if (!src) throw new Error("blank");
+      let w = Math.min(src.width, maxW), h = Math.round(src.height * w / src.width), q = 0.85;
+      let d = paint(src, w, h).toDataURL("image/jpeg", q);
+      while (d.length > maxChars && (q > 0.5 || w > 500)) { if (q > 0.5) q -= 0.1; else { w = Math.round(w * 0.8); h = Math.round(h * 0.8); } d = paint(src, w, h).toDataURL("image/jpeg", q); }
+      return d;
+    } finally { URL.revokeObjectURL(url); }
+  })();
 }
 async function handleLocalPhotoUpload(e) {
   const f = e.target.files[0]; if (!f) return;
@@ -1624,7 +1637,7 @@ async function handleLocalPhotoUpload(e) {
     const data = await compressImageFile(f);
     document.getElementById("cms-image-url").value = data; onEditorInput();
     showToast(`Foto "${f.name}" dimuat (${Math.round(data.length / 1024)} KB setelah dikompres).`, "success");
-  } catch (err) { showToast("Foto tidak bisa dibaca. Coba foto lain.", "error"); }
+  } catch (err) { showToast(err && err.message === "blank" ? "Foto tampil kosong di perangkat ini. Coba foto lain, atau kecilkan fotonya dulu." : "Foto tidak bisa dibaca. Coba foto lain.", "error"); }
   e.target.value = "";
 }
 function applyEditorFormat(tag) {
