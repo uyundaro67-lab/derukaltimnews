@@ -789,6 +789,7 @@ function initDatabase() {
   // Semua pengunjung membaca berita dari cloud secara langsung
   fbDb.collection("articles").onSnapshot(snap => {
     remoteIds = new Set(snap.docs.map(d => d.id));
+    window._savedSig = window._savedSig || {}; snap.docs.forEach(d => { if (!d.metadata.hasPendingWrites) window._savedSig[d.id] = sigOf(d.data()); });
     if (!snap.empty) {
       articles = snap.docs.map(d => d.data()).sort((a, b) => (a._order || 0) - (b._order || 0));
     }
@@ -801,15 +802,36 @@ function initDatabase() {
   }, err => console.error("Firestore:", err));
   initAds();
 }
+function stableStr(o) {
+  if (Array.isArray(o)) return "[" + o.map(stableStr).join(",") + "]";
+  if (o && typeof o === "object") return "{" + Object.keys(o).sort().filter(k => o[k] !== undefined).map(k => JSON.stringify(k) + ":" + stableStr(o[k])).join(",") + "}";
+  return JSON.stringify(o);
+}
+function sigOf(o) { const t = stableStr(o); let h = 5381; for (let i = 0; i < t.length; i++) h = ((h << 5) + h + t.charCodeAt(i)) | 0; return t.length + ":" + h; }
 async function persistDatabase() {
   if (!isDeveloper || !fbDb) return;
   try {
-    const tooBig = articles.find(a => JSON.stringify(a).length > 900000);
+    window._savedSig = window._savedSig || {};
+    const ids = new Set(), changed = [];
+    articles.forEach((a, i) => { ids.add(a.id); const doc = { ...a, _order: i }; if (window._savedSig[a.id] !== sigOf(doc)) changed.push(doc); });
+    const gone = [...remoteIds].filter(id => !ids.has(id));
+    if (!changed.length && !gone.length) return;
+    const tooBig = changed.find(d => stableStr(d).length > 900000);
     if (tooBig) { showToast(`Berita "${(tooBig.title || "").slice(0, 40)}" terlalu besar (fotonya). Pakai foto lebih kecil.`, "error"); return; }
-    const batch = fbDb.batch(), ids = new Set();
-    articles.forEach((a, i) => { ids.add(a.id); batch.set(fbDb.collection("articles").doc(a.id), { ...a, _order: i }); });
-    remoteIds.forEach(id => { if (!ids.has(id)) batch.delete(fbDb.collection("articles").doc(id)); });
+    const batch = fbDb.batch();
+    changed.forEach(d => batch.set(fbDb.collection("articles").doc(d.id), d));
+    gone.forEach(id => batch.delete(fbDb.collection("articles").doc(id)));
     await batch.commit();
+    changed.forEach(d => { window._savedSig[d.id] = sigOf(d); });
+    // Periksa ulang ke server: foto harus benar-benar tersimpan
+    const bad = [];
+    for (const d of changed.slice(0, 5)) {
+      const snap = await fbDb.collection("articles").doc(d.id).get({ source: "server" });
+      const sd = snap.exists ? snap.data() : null;
+      if (!sd || (sd.imageUrl || "").length !== (d.imageUrl || "").length || (sd.extraImages || []).length !== (d.extraImages || []).length) { bad.push(d); delete window._savedSig[d.id]; }
+    }
+    if (bad.length) showToast(`Berita "${(bad[0].title || "").slice(0, 40)}" belum tersimpan utuh di server (foto tidak ikut). Coba foto lebih kecil.`, "error");
+    else if (changed.length) showToast("Tersimpan di server.", "success");
   } catch (e) {
     console.error("Simpan Firestore:", e);
     const c = e && e.code || "", m = (e && e.message || "").toLowerCase();
