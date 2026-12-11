@@ -9,7 +9,10 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Merriweather:ital,wght@0,400;0,700;0,900;1,400;1,700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-<script src="https://unpkg.com/lucide@latest"></script>
+<link rel="preconnect" href="https://firestore.googleapis.com" crossorigin>
+<link rel="preconnect" href="https://www.gstatic.com" crossorigin>
+<link rel="preconnect" href="https://unpkg.com" crossorigin>
+<script defer src="https://unpkg.com/lucide@latest"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
@@ -481,6 +484,11 @@ body:not(.is-dev) .dev-only { display:none !important; }
         <button onclick="resetLogo()" class="bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-bold px-5 py-3 rounded-xl">Kembalikan Logo Awal</button>
       </div>
     </div>
+    <div class="md:col-span-2 bg-white rounded-2xl sm:rounded-3xl border border-editorial-border p-6 sm:p-8 shadow-sm space-y-3">
+      <h2 class="font-serif font-bold text-xl text-editorial-slate">Perkecil Foto Berita Lama</h2>
+      <p class="text-xs sm:text-sm text-slate-600 leading-relaxed">Memperkecil foto semua berita yang sudah tersimpan supaya situs dimuat lebih cepat dan tidak mentok batas ukuran. Kualitas turun sedikit. Hanya foto besar yang diubah.</p>
+      <button onclick="shrinkAllPhotos()" class="bg-editorial-slate hover:bg-slate-800 text-white text-xs font-bold px-5 py-3 rounded-xl">Perkecil Semua Foto</button>
+    </div>
   </div>
 </section>
 
@@ -744,7 +752,7 @@ let currentOpenedArticleId = null, readerFontSizePx = 17, readerDropCapEnabled =
 
 document.addEventListener("DOMContentLoaded", () => {
   populateCategorySelect(); renderFooterRubrik();
-  initDatabase(); setPhotoLimitLabel(); startRealtimeClock(); renderCategoryTabs(); renderPortalView(); renderCmsManageTable(); renderAds(); onEditorInput(); updateDevUI(); lucide.createIcons();
+  initDatabase(); setPhotoLimitLabel(); startRealtimeClock(); renderCategoryTabs(); renderPortalView(); renderCmsManageTable(); renderAds(); onEditorInput(); updateDevUI(); safeIcons();
 });
 
 // ---------- DEVELOPER ACCESS ----------
@@ -777,8 +785,15 @@ function devLogout() { if (fbAuth) fbAuth.signOut(); switchWorkspaceMode("portal
 function initDatabase() {
   articles = JSON.parse(JSON.stringify(DEFAULT_ARTICLES));
   if (!FB_READY) return;
+  if (typeof firebase === "undefined") { setTimeout(() => showToast("Firebase gagal dimuat (koneksi internet?). Tampilan awal dipakai sementara. Muat ulang halaman.", "error"), 800); return; }
   firebase.initializeApp(FIREBASE_CONFIG);
   fbAuth = firebase.auth(); fbDb = firebase.firestore();
+  try { if (fbDb.enablePersistence) fbDb.enablePersistence({ synchronizeTabs: true }).catch(() => {}); } catch (e) {}
+  const ls = document.createElement("div"); ls.id = "load-status";
+  ls.className = "fixed bottom-4 left-1/2 -translate-x-1/2 z-[60] bg-slate-900 text-white text-xs font-bold px-4 py-2 rounded-full shadow-lg";
+  ls.textContent = "Memuat berita terbaru dari server…"; document.body.appendChild(ls);
+  window._loadDone = () => { const e = document.getElementById("load-status"); if (e) e.remove(); };
+  setTimeout(() => window._loadDone && window._loadDone(), 60000);
   fbAuth.setPersistence(firebase.auth.Auth.Persistence.LOCAL).catch(() => {});
   // Login tersimpan otomatis di browser (tidak logout walau tutup/buka web)
   fbAuth.onAuthStateChanged(u => {
@@ -788,6 +803,7 @@ function initDatabase() {
   });
   // Semua pengunjung membaca berita dari cloud secara langsung
   fbDb.collection("articles").onSnapshot(snap => {
+    if (!(snap.empty && snap.metadata && snap.metadata.fromCache)) window._loadDone && window._loadDone();
     remoteIds = new Set(snap.docs.map(d => d.id));
     window._savedSig = window._savedSig || {}; snap.docs.forEach(d => { if (!d.metadata.hasPendingWrites) window._savedSig[d.id] = sigOf(d.data()); });
     if (!snap.empty) {
@@ -799,9 +815,39 @@ function initDatabase() {
       if (!bid) window._deepLinkDone = true;
       else if (articles.some(a => a.id === bid)) { window._deepLinkDone = true; openArticleOverlay(bid); }
     }
-  }, err => console.error("Firestore:", err));
+  }, err => { window._loadDone && window._loadDone(); console.error("Firestore:", err); showToast("Gagal memuat berita dari server (" + ((err && err.code) || "error") + "). Data Anda tidak hilang; cek Rules Firestore atau koneksi.", "error"); });
   initAds();
 }
+function safeIcons() { try { if (window.lucide) lucide.createIcons(); } catch (e) {} }
+window.addEventListener("load", safeIcons);
+
+async function shrinkAllPhotos() {
+  if (!requireDev()) return;
+  if (!confirm("Perkecil semua foto berita yang tersimpan? Kualitas turun sedikit, ukuran jauh lebih kecil, dan tidak bisa dibatalkan.")) return;
+  const shrink = async (u, maxW, maxChars) => {
+    if (typeof u !== "string" || !u.startsWith("data:image/") || u.length <= maxChars) return u;
+    const img = new Image(); img.src = u; await img.decode();
+    let w = Math.min(img.naturalWidth, maxW), q = 0.75;
+    const draw = () => { const h = Math.round(img.naturalHeight * w / img.naturalWidth), c = document.createElement("canvas"); c.width = w; c.height = h; const x = c.getContext("2d"); x.fillStyle = "#fff"; x.fillRect(0, 0, w, h); x.drawImage(img, 0, 0, w, h); return c.toDataURL("image/jpeg", q); };
+    let d = draw();
+    while (d.length > maxChars && (q > 0.45 || w > 400)) { if (q > 0.45) q -= 0.1; else w = Math.round(w * 0.8); d = draw(); }
+    return d.length < u.length ? d : u;
+  };
+  let n = 0, before = 0, after = 0;
+  showToast("Memperkecil foto… mohon tunggu.", "info");
+  for (const a of articles) {
+    const b = (a.imageUrl || "").length + (a.extraImages || []).reduce((t, x) => t + (x.url || "").length, 0);
+    try {
+      a.imageUrl = await shrink(a.imageUrl, 1000, 150000);
+      for (const x of (a.extraImages || [])) x.url = await shrink(x.url, 900, 90000);
+    } catch (e) {}
+    const af = (a.imageUrl || "").length + (a.extraImages || []).reduce((t, x) => t + (x.url || "").length, 0);
+    before += b; after += af; if (af < b) n++;
+  }
+  await persistDatabase(); renderCmsManageTable(); renderPortalView();
+  showToast(`${n} berita diperkecil: ${Math.round(before / 1024)} KB menjadi ${Math.round(after / 1024)} KB.`, "success");
+}
+function nextTopOrder() { const v = articles.map(a => typeof a._order === "number" ? a._order : 0); return (v.length ? Math.min(...v) : 0) - 1; }
 function stableStr(o) {
   if (Array.isArray(o)) return "[" + o.map(stableStr).join(",") + "]";
   if (o && typeof o === "object") return "{" + Object.keys(o).sort().filter(k => o[k] !== undefined).map(k => JSON.stringify(k) + ":" + stableStr(o[k])).join(",") + "}";
@@ -813,11 +859,11 @@ async function persistDatabase() {
   try {
     window._savedSig = window._savedSig || {};
     const ids = new Set(), changed = [];
-    articles.forEach((a, i) => { ids.add(a.id); const doc = { ...a, _order: i }; if (window._savedSig[a.id] !== sigOf(doc)) changed.push(doc); });
+    articles.forEach((a, i) => { ids.add(a.id); const doc = { ...a, _order: typeof a._order === "number" ? a._order : i }; if (window._savedSig[a.id] !== sigOf(doc)) changed.push(doc); });
     const gone = [...remoteIds].filter(id => !ids.has(id));
     if (!changed.length && !gone.length) return;
     const tooBig = changed.find(d => stableStr(d).length > 900000);
-    if (tooBig) { showToast(`Berita "${(tooBig.title || "").slice(0, 40)}" terlalu besar (fotonya). Pakai foto lebih kecil.`, "error"); return; }
+    if (tooBig) { showToast(`Berita "${(tooBig.title || "").slice(0, 40)}" terlalu besar (${Math.round(stableStr(tooBig).length / 1024)} KB, fotonya). Pakai foto lebih kecil.`, "error"); return; }
     const batch = fbDb.batch();
     changed.forEach(d => batch.set(fbDb.collection("articles").doc(d.id), d));
     gone.forEach(id => batch.delete(fbDb.collection("articles").doc(id)));
@@ -857,7 +903,7 @@ function switchWorkspaceMode(target) {
   if (target === "cms") { portalEl.classList.add("hidden"); cmsEl.classList.remove("hidden"); renderCmsManageTable(); }
   else { cmsEl.classList.add("hidden"); portalEl.classList.remove("hidden"); renderPortalView(); }
   updateDevUI();
-  window.scrollTo({ top: 0, behavior: "smooth" }); lucide.createIcons();
+  window.scrollTo({ top: 0, behavior: "smooth" }); safeIcons();
 }
 function toggleWorkspace() {
   const hidden = document.getElementById("cms-workspace-view").classList.contains("hidden");
@@ -873,7 +919,7 @@ function switchCmsTab(tabName) {
   if (tabName === "manage") renderCmsManageTable();
   if (tabName === "ads") renderCmsAds();
   if (tabName === "settings") { fillFooterForm(); fillRubrikForm(); const lp = document.getElementById("logo-preview"); if (lp) lp.src = logoCurrent(); }
-  lucide.createIcons();
+  safeIcons();
 }
 
 // ---------- NAVIGASI ----------
@@ -954,7 +1000,7 @@ function renderPortalView() {
     document.getElementById("chronological-feed-title").textContent = "Berita Terbaru";
     renderHeroAndSubHeadlines(pub); renderMostReadWidget(pub); renderUmkmSpotlightWidget(pub);
   }
-  renderOpinionSidebar(pub); renderChronologicalFeed(pub, isFiltered); lucide.createIcons();
+  renderOpinionSidebar(pub); renderChronologicalFeed(pub, isFiltered); safeIcons();
 }
 function renderHeroAndSubHeadlines(pub) {
   const main = pub.find(a => a.placement === "headline") || pub[0];
@@ -1086,7 +1132,7 @@ function openArticleOverlay(id) {
       <h4 class="font-serif font-bold text-xs sm:text-sm text-editorial-slate group-hover:text-editorial-crimson line-clamp-2 leading-snug">${escapeHtml(r.title)}</h4></div>
     </div>`).join("");
   const ov = $("article-reader-overlay"); ov.classList.remove("hidden"); ov.scrollTo(0, 0);
-  document.body.classList.add("overflow-hidden"); lucide.createIcons();
+  document.body.classList.add("overflow-hidden"); safeIcons();
 }
 function closeArticleOverlay() { document.getElementById("article-reader-overlay").classList.add("hidden"); document.body.classList.remove("overflow-hidden"); renderPortalView(); }
 function adjustReaderFontSize(d) { readerFontSizePx = Math.min(22, Math.max(15, readerFontSizePx + d)); document.getElementById("reader-body-text").style.fontSize = `${readerFontSizePx}px`; }
@@ -1477,7 +1523,7 @@ function initAds() {
       if (!n) window._adLinkDone = true;
       else if (adBySlot(n) && adActive(adBySlot(n))) { window._adLinkDone = true; openAdModal(n); }
     }
-  }, err => console.error("Firestore ads:", err));
+  }, err => { console.error("Firestore ads:", err); showToast("Gagal memuat iklan/pengaturan dari server (" + ((err && err.code) || "error") + "). Data Anda tidak hilang.", "error"); });
 }
 function renderAds() {
   const g = document.getElementById("ads-grid"); if (!g) return;
@@ -1490,7 +1536,7 @@ function renderAds() {
       h += `<div onclick="adEmptyClick(${i})" class="rounded-xl border-2 border-dashed border-slate-300 bg-slate-50 aspect-square flex flex-col items-center justify-center text-center p-2 ${isDeveloper ? "cursor-pointer hover:border-editorial-crimson" : ""}"><i data-lucide="megaphone" class="w-5 h-5 text-slate-400 mb-1"></i><span class="text-[11px] font-bold text-slate-500">Slot iklan tersedia</span><span class="text-[10px] text-slate-400">Hubungi redaksi</span></div>`;
     }
   }
-  g.innerHTML = h; lucide.createIcons();
+  g.innerHTML = h; safeIcons();
 }
 function adEmptyClick(n) { if (!isDeveloper) return; switchWorkspaceMode("cms"); switchCmsTab("ads"); document.getElementById("ad-slot").value = n; }
 let currentAdSlot = null;
@@ -1688,7 +1734,8 @@ function submitArticleForm(event, statusMode = "published") {
   const tags = v("cms-tags").split(",").map(t => t.trim()).filter(Boolean);
   const videoUrls = document.getElementById("cms-videos").value.split("\n").map(t => t.trim()).filter(Boolean);
   const extraImages = cmsExtra.filter(x => x && x.url).map(x => ({ url: x.url, cap: (x.cap || "").trim() }));
-  if (imageUrl.length + extraImages.reduce((n, x) => n + x.url.length + x.cap.length, 0) + content.length > ARTICLE_MAX_CHARS) { showToast("Isi berita terlalu besar. Kurangi foto dari perangkat, atau pakai foto via URL.", "error"); return; }
+  const szNow = imageUrl.length + extraImages.reduce((n, x) => n + x.url.length + x.cap.length, 0) + content.length;
+  if (szNow > ARTICLE_MAX_CHARS) { showToast(`Isi berita terlalu besar (${Math.round(szNow / 1024)} KB, batas ${Math.round(ARTICLE_MAX_CHARS / 1024)} KB). Kurangi foto dari perangkat, atau pakai foto via URL.`, "error"); return; }
   if (statusMode === "published" && placement === "headline") articles.forEach(a => { if (a.placement === "headline" && a.id !== editId) a.placement = "pilihan"; });
   if (editId) {
     const i = articles.findIndex(a => a.id === editId);
@@ -1698,7 +1745,7 @@ function submitArticleForm(event, statusMode = "published") {
     const n = new Date(), jam = `${String(n.getHours()).padStart(2,"0")}:${String(n.getMinutes()).padStart(2,"0")}`;
     const hari = ["Minggu","Senin","Selasa","Rabu","Kamis","Jumat","Sabtu"][n.getDay()];
     const bln = ["Jan","Feb","Mar","Apr","Mei","Jun","Jul","Agu","Sep","Okt","Nov","Des"][n.getMonth()];
-    articles.unshift({ id:"nn-" + Date.now(), title, lead, category, placement, status:statusMode, views: statusMode === "published" ? 150 : 0, author, editor, location, redaksiName, redaksiAddress,
+    articles.unshift({ _order: nextTopOrder(), id:"nn-" + Date.now(), title, lead, category, placement, status:statusMode, views: statusMode === "published" ? 150 : 0, author, editor, location, redaksiName, redaksiAddress,
       publishedAt:`${hari}, ${n.getDate()} ${bln} ${n.getFullYear()} • ${jam} WITA`, imageUrl, caption, extraImages, videoUrls, tags: tags.length ? tags : ["Kalimantan Timur"], content });
     resetEditorForm(); showToast(statusMode === "draft" ? "Naskah disimpan ke daftar Draf." : "Berita baru berhasil diterbitkan!", "success");
   }
@@ -1712,7 +1759,7 @@ function resetEditorForm() {
   cmsExtra = []; renderExtraList(); $("cms-videos").value = "";
   $("editor-panel-title").textContent = "Naskah Berita Baru";
   $("btn-publish-now").innerHTML = `<i data-lucide="send" class="w-4 h-4"></i><span>Terbitkan ke Portal Sekarang</span>`;
-  $("btn-cancel-edit").classList.add("hidden"); onEditorInput(); lucide.createIcons();
+  $("btn-cancel-edit").classList.add("hidden"); onEditorInput(); safeIcons();
 }
 function loadArticleIntoEditor(id) {
   if (!requireDev()) return;
@@ -1725,7 +1772,7 @@ function loadArticleIntoEditor(id) {
   cmsExtra = (art.extraImages || []).map(x => ({ url: x.url, cap: x.cap || "" })); renderExtraList(); $("cms-videos").value = (art.videoUrls || []).join("\n");
   $("editor-panel-title").textContent = "Sunting Artikel";
   $("btn-publish-now").innerHTML = `<i data-lucide="check-circle" class="w-4 h-4"></i><span>Simpan & Tayangkan Perubahan</span>`;
-  $("btn-cancel-edit").classList.remove("hidden"); onEditorInput(); lucide.createIcons(); window.scrollTo({ top: 0, behavior: "smooth" });
+  $("btn-cancel-edit").classList.remove("hidden"); onEditorInput(); safeIcons(); window.scrollTo({ top: 0, behavior: "smooth" });
 }
 function renderCmsManageTable() {
   document.getElementById("cms-manage-count").textContent = articles.length;
@@ -1787,7 +1834,7 @@ function restoreInitialArticles() {
 }
 
 // ---------- HELPERS ----------
-function openEditorialInfoModal() { document.getElementById("editorial-info-modal").classList.remove("hidden"); lucide.createIcons(); }
+function openEditorialInfoModal() { document.getElementById("editorial-info-modal").classList.remove("hidden"); safeIcons(); }
 function closeEditorialInfoModal() { document.getElementById("editorial-info-modal").classList.add("hidden"); }
 function calcReadingMinutes(t) { return t ? Math.max(1, Math.ceil(t.trim().split(/\s+/).length / 200)) : 1; }
 function escapeHtml(s) { return s ? String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;").replace(/'/g,"&#039;") : ""; }
