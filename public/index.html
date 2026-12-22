@@ -93,6 +93,7 @@ body:not(.is-dev) .dev-only { display:none !important; }
           <div id="rubrik-picker-list" class="max-h-72 overflow-y-auto mt-2"></div>
         </div>
       </div>
+      <button type="button" onclick="openRubrikModal()" class="dev-only shrink-0 inline-flex items-center justify-center w-8 h-8 rounded-lg border border-red-200 text-editorial-crimson hover:bg-red-50" title="Tambah / hapus rubrik" aria-label="Tambah atau hapus rubrik"><i data-lucide="pencil" class="w-4 h-4"></i></button>
       <div id="category-tabs" class="flex items-center gap-1 sm:gap-1.5 overflow-x-auto no-scrollbar text-[13px] font-bold"></div>
       <span class="hidden xl:inline-flex items-center gap-1.5 text-[11px] font-semibold text-slate-400 shrink-0"><span class="w-2 h-2 rounded-full bg-emerald-500"></span>Redaksi Online</span>
     </nav>
@@ -1876,6 +1877,60 @@ function showToast(msg, type = "info") {
   c.appendChild(el); requestAnimationFrame(() => el.classList.remove("translate-y-2","opacity-0"));
   const gone = () => { el.classList.add("opacity-0","translate-y-2"); setTimeout(() => el.remove(), 300); };
   el.onclick = gone; setTimeout(gone, type === "error" ? 14000 : 3400);
+}
+</script>
+<!-- MODAL TAMBAH/HAPUS RUBRIK (developer) -->
+<div id="rubrik-modal" class="hidden fixed inset-0 z-[100] bg-slate-950/70 p-4 flex items-center justify-center" onclick="if(event.target===this)closeRubrikModal()">
+  <div class="bg-white w-full max-w-md max-h-[85vh] flex flex-col rounded-2xl p-5 shadow-2xl">
+    <div class="flex items-center justify-between mb-3"><h2 class="font-serif font-bold text-lg">Kelola Rubrik</h2><button onclick="closeRubrikModal()" class="text-xl px-2" aria-label="Tutup">×</button></div>
+    <input id="rm-name" maxlength="50" placeholder="Nama rubrik baru" onkeydown="if(event.key==='Enter')addRubrik()" class="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm mb-2">
+    <select id="rm-group" aria-label="Kelompok rubrik" class="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm mb-2"></select>
+    <label class="flex items-center gap-2 text-xs mb-3"><input type="checkbox" id="rm-tab"> Tampilkan di bilah tab</label>
+    <button onclick="addRubrik()" class="bg-editorial-crimson text-white text-sm font-bold py-2.5 rounded-lg mb-3">+ Tambah Rubrik</button>
+    <div id="rm-list" class="overflow-y-auto border-t border-slate-200"></div>
+  </div>
+</div>
+<script>
+function openRubrikModal() {
+  if (!requireDev()) return;
+  closeRubrikPicker(); renderRubrikModal();
+  document.getElementById("rubrik-modal").classList.remove("hidden");
+}
+function closeRubrikModal() { document.getElementById("rubrik-modal").classList.add("hidden"); }
+function renderRubrikModal() {
+  const sel = document.getElementById("rm-group"), cur = sel.value;
+  sel.innerHTML = ["Topik", ...Object.keys(RUBRIK_PROVINSI)].map(g => `<option>${escapeHtml(g)}</option>`).join("");
+  if (cur) sel.value = cur;
+  document.getElementById("rm-list").innerHTML = RUBRIK_LIST.filter(r => r !== "Utama").map(r =>
+    `<div class="flex items-center justify-between gap-2 py-2 border-b border-slate-100 text-sm"><span>${escapeHtml(r)} <small class="text-slate-400">${escapeHtml(rubrikProv(r))}</small></span><button data-r="${escapeHtml(r)}" onclick="deleteRubrik(this.dataset.r)" class="text-xs font-bold text-editorial-crimson px-2 py-1 rounded hover:bg-red-50">Hapus</button></div>`).join("");
+}
+function rubrikConfig() {
+  return { prov: JSON.parse(JSON.stringify(RUBRIK_PROVINSI)), provOrder: Object.keys(RUBRIK_PROVINSI), tab: [...RUBRIK_TAB_AWAL], topik: [...RUBRIK_TOPIK] };
+}
+async function storeRubrik(d, msg) {
+  if (!requireDev() || !fbDb) return false;
+  try {
+    await fbDb.collection("ads").doc("_rubrik").set(d);
+    applyRubrik(d); renderRubrikModal(); showToast(msg, "success"); return true;
+  } catch (e) {
+    showToast(e && e.code === "permission-denied" ? "Ditolak aturan Firestore." : "Gagal menyimpan rubrik.", "error"); return false;
+  }
+}
+async function addRubrik() {
+  const input = document.getElementById("rm-name"), name = cleanName(input.value), g = document.getElementById("rm-group").value;
+  if (!name) return showToast("Isi nama rubrik.", "error");
+  if (RUBRIK_LIST.some(r => r.toLowerCase() === name.toLowerCase())) return showToast("Rubrik sudah ada.", "error");
+  const d = rubrikConfig();
+  if (g === "Topik") d.topik.push(name); else d.prov[g].push(name);
+  if (document.getElementById("rm-tab").checked) d.tab.push(name);
+  if (await storeRubrik(d, "Rubrik ditambahkan.")) input.value = "";
+}
+async function deleteRubrik(name) {
+  if (!confirm(`Hapus rubrik "${name}"? Berita lama tidak ikut terhapus.`)) return;
+  const d = rubrikConfig(), keep = r => r !== name;
+  d.tab = d.tab.filter(keep); d.topik = d.topik.filter(keep);
+  d.provOrder.forEach(k => d.prov[k] = d.prov[k].filter(keep));
+  if (await storeRubrik(d, "Rubrik dihapus.") && activeCategory === name) selectCategoryTab("Utama");
 }
 </script>
 </body>
