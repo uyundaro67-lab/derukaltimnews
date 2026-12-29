@@ -199,12 +199,11 @@ body:not(.is-dev) .dev-only { display:none !important; }
   <nav class="text-xs text-slate-500 mb-3"><button onclick="closeArticleOverlay()" class="hover:underline">Homepage</button> / <span id="reader-crumb-category" class="text-editorial-crimson"></span> / <span id="kg-crumb-title"></span></nav>
   <p id="reader-publish-date" class="text-xs text-slate-500 mb-2"></p>
   <h1 id="reader-headline" class="font-bold text-2xl sm:text-4xl text-slate-900 leading-tight mb-3"></h1>
-  <p class="text-xs text-slate-500 mb-3"><span id="reader-author-name" class="font-bold text-editorial-crimson"></span> - <span id="reader-badge-category"></span>, <span id="reader-badge-location"></span> - <span id="kg-views"></span> dilihat - <span id="reader-reading-time"></span></p>
+  <p class="text-xs text-slate-500 mb-3"><span id="reader-author-name" class="font-bold text-editorial-crimson"></span> - <span id="reader-badge-category"></span><span id="reader-badge-location"></span> - <span id="kg-views"></span> dilihat - <span id="reader-reading-time"></span></p>
   <span id="reader-author-initials" class="hidden"></span>
   <div class="kg-share flex flex-wrap gap-2 mb-4"></div>
   <figure class="mb-4"><img id="reader-hero-img" src="" alt="Foto Berita" class="w-full h-auto"></figure>
-  <div class="kg-share flex flex-wrap gap-2 mb-5"></div>
-  <p id="reader-subheadline" class="font-semibold text-slate-800 leading-relaxed mb-4"></p>
+    <p id="reader-subheadline" class="font-semibold text-slate-800 leading-relaxed mb-4"></p>
   <div id="reader-body-text" class="prose-editorial text-[17px]"></div>
   <p id="reader-img-caption" class="mt-4 text-xs text-slate-500 italic flex gap-1.5"></p>
   <p class="text-xs text-slate-500 mt-1">Editor: <span id="reader-editor-name"></span></p>
@@ -1124,6 +1123,15 @@ function kgRender(art) {
   $("kg-menu").innerHTML = `<button onclick="closeArticleOverlay(); goHome()">Home</button>` + cats.map(c => `<button data-c="${escapeHtml(c)}" onclick="kgOpenRubrik(this.dataset.c)">${escapeHtml(c)}</button>`).join("");
   $("kg-crumb-title").textContent = art.title;
   $("kg-views").textContent = art.views || 0;
+  // sembunyikan teras bila sama dengan awal isi berita
+  const rapikan = t => String(t || "").toLowerCase().replace(/[^a-z0-9]/g, "");
+  const teras = rapikan(art.lead).slice(0, 80);
+  $("reader-subheadline").classList.toggle("hidden", !teras || rapikan($("reader-body-text").textContent).startsWith(teras));
+  // tampilkan lokasi sekali saja, tanpa ikon
+  $("reader-badge-location").textContent = art.location || "";
+  const sama = rapikan(art.location) === rapikan(art.category);
+  $("reader-badge-category").textContent = sama || !art.location ? art.category : art.category + ", ";
+  $("reader-badge-location").classList.toggle("hidden", sama);
   const btn = (fn, label, color) => `<button onclick="${fn}" class="${color} text-white text-xs font-bold px-3 py-2 rounded">${label}</button>`;
   const html = btn("shareViaFacebook()", "Facebook", "bg-blue-700") + btn("kgShare('x')", "X", "bg-black") + btn("kgShare('pin')", "Pinterest", "bg-red-700") + btn("shareViaWhatsApp()", "WhatsApp", "bg-green-600") + btn("shareViaInstagram()", "Instagram", "bg-pink-600") + btn("copyCurrentArticleUrl()", "Salin link", "bg-slate-600");
   document.querySelectorAll(".kg-share").forEach(el => el.innerHTML = html);
